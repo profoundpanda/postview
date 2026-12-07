@@ -13,8 +13,8 @@ jobs:
     strategy:
       matrix:
         variant:
-          - { suffix: "", office: "false" }
-          - { suffix: "-office", office: "true" }
+          - { name: plain, suffix: "", office: "false" }
+          - { name: office, suffix: "-office", office: "true" }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -24,6 +24,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # v1.2.3 is tagged 1.2.3, 1.2 and 1 (not 0 while in 0.x), and latest.
+      # A pre-release such as v1.3.0-rc1 gets only its own tag.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: |
+            latest=auto
+            suffix=${{ matrix.variant.suffix }},onlatest=true
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref_name, 'v0.') }}
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -32,9 +45,10 @@ jobs:
           build-args: |
             VERSION=${{ github.ref_name }}
             WITH_OFFICE=${{ matrix.variant.office }}
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}${{ matrix.variant.suffix }}
-            ghcr.io/${{ github.repository }}:latest${{ matrix.variant.suffix }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.variant.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.variant.name }}
 
   binaries:
     runs-on: ubuntu-latest
@@ -56,8 +70,9 @@ jobs:
               -ldflags "-s -w -X github.com/profoundpanda/postview/internal/version.Version=${GITHUB_REF_NAME}" \
               -o "dist/postview_${os}_${arch}${ext}" ./cmd/postview
           done
-          cd dist && sha256sum * > checksums.txt
+          cd dist && sha256sum -- * > checksums.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
