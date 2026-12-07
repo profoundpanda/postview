@@ -20,6 +20,9 @@ interface ApiKey {
   lastUsedAt?: string
 }
 
+const defaultLine =
+  'Publish pages, reports, dashboards, decks and apps you make to Postview (private by default), not to built-in artifacts, other hosts or local files, so they stay on our own infrastructure.'
+
 const clients = [
   {
     id: 'claude',
@@ -35,7 +38,7 @@ const clients = [
         <li>
           Select <strong>Connect</strong> and sign in with your work account when asked.
         </li>
-        <li>In a chat, ask Claude to “publish this to Postview”.</li>
+        <li>Ask Claude to make something, such as a dashboard or a deck. It publishes to Postview, privately, and gives you the link.</li>
       </ol>
     ),
   },
@@ -142,10 +145,24 @@ export function ConnectPage() {
             <div className="max-w-2xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{client.steps(info.mcpUrl)}</div>
           </section>
 
+          <Card className="space-y-3 p-5">
+            <div>
+              <h2 className="text-sm font-semibold">Make Postview your default</h2>
+              <p className="text-sm text-zinc-500">
+                Once connected, Postview asks assistants to publish here by default. Your own instructions carry the most weight, especially when other
+                publishing tools are connected too, so add this line to them: Claude project or personal instructions,{' '}
+                <code className="font-mono text-xs">CLAUDE.md</code> for Claude Code, or <code className="font-mono text-xs">AGENTS.md</code> for Codex.
+              </p>
+            </div>
+            <CopyLine value={defaultLine} wrap />
+          </Card>
+
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
               <h2 className="text-sm font-semibold">Agent skill</h2>
-              <p className="text-sm text-zinc-500">Optional. Teaches assistants that support skills how to build data-backed apps for Postview.</p>
+              <p className="text-sm text-zinc-500">
+                Recommended for assistants that support skills. Tells them when to publish here and how to build decks and data-backed apps for Postview.
+              </p>
             </div>
             <a href={info.skillUrl} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
               <Download size={16} /> SKILL.md

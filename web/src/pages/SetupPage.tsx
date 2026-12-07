@@ -146,11 +146,11 @@ export function SetupPage() {
   )
 }
 
-export function CopyLine({ value }: { value: string }) {
+export function CopyLine({ value, wrap = false }: { value: string; wrap?: boolean }) {
   const [copied, setCopied] = useState(false)
   return (
     <div className="flex items-center gap-2 rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950">
-      <code className="min-w-0 flex-1 truncate font-mono text-xs">{value}</code>
+      <code className={`min-w-0 flex-1 font-mono text-xs ${wrap ? 'whitespace-normal break-words' : 'truncate'}`}>{value}</code>
       <button
         type="button"
         className="shrink-0 rounded p-1 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"

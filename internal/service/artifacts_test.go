@@ -68,7 +68,7 @@ func TestPublishNewAndOverwrite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Artifact.Slug != "launch-plan" || res.Version.Number != 1 || res.Artifact.Access != domain.AccessInternalView {
+	if res.Artifact.Slug != "launch-plan" || res.Version.Number != 1 || res.Artifact.Access != domain.AccessPrivate {
 		t.Fatalf("unexpected create result: %+v", res.Artifact)
 	}
 	id := res.Artifact.ID

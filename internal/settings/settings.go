@@ -63,7 +63,7 @@ type Settings struct {
 func Defaults() Settings {
 	return Settings{
 		AllowedDomains: []string{},
-		DefaultAccess:  domain.AccessInternalView,
+		DefaultAccess:  domain.AccessPrivate,
 		SessionDays:    30,
 		Limits: Limits{
 			MaxUploadMB:       100,

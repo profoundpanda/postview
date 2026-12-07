@@ -34,14 +34,14 @@ func TestTagsAndSearch(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "choose from: customer, engineering, gtm") {
 		t.Fatalf("unknown tag should list the valid ones, got %v", err)
 	}
-	res, err := f.svc.Publish(f.ctx, f.owner, PublishInput{Title: "Pipeline", Description: "Q3  win rates\\nby segment", Tags: []string{"gtm", "#Customer", "gtm"}, Files: []artifact.File{f.upload(t, "a.html", "<p>a</p>")}})
+	res, err := f.svc.Publish(f.ctx, f.owner, PublishInput{Access: domain.AccessInternalView, Title: "Pipeline", Description: "Q3  win rates\\nby segment", Tags: []string{"gtm", "#Customer", "gtm"}, Files: []artifact.File{f.upload(t, "a.html", "<p>a</p>")}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !slices.Equal(res.Artifact.Tags, []string{"customer", "gtm"}) {
 		t.Fatalf("tags should be normalized and sorted, got %v", res.Artifact.Tags)
 	}
-	if _, err := f.svc.Publish(f.ctx, f.owner, PublishInput{Title: "Runbook", Files: []artifact.File{f.upload(t, "b.html", "<p>b</p>")}}); err != nil {
+	if _, err := f.svc.Publish(f.ctx, f.owner, PublishInput{Access: domain.AccessInternalView, Title: "Runbook", Files: []artifact.File{f.upload(t, "b.html", "<p>b</p>")}}); err != nil {
 		t.Fatal(err)
 	}
 
