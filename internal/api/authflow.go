@@ -165,6 +165,8 @@ type sessionView struct {
 	User        *domain.User   `json:"user"`
 	Providers   []providerView `json:"providers"`
 	SetupNeeded bool           `json:"setupNeeded"`
+	// DefaultAccess is what new artifacts get when the publisher doesn't choose, so the dashboard can preselect it.
+	DefaultAccess domain.AccessLevel `json:"defaultAccess"`
 	// SignInDomains lists the only email domains that can sign in, when POSTVIEW_ALLOWED_DOMAINS sets them.
 	SignInDomains []string `json:"signInDomains,omitempty"`
 	ContentDomain string   `json:"contentDomain"`
@@ -183,7 +185,13 @@ func (a *API) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := sessionView{AppName: a.Config.Name, AppSlug: a.Config.Slug(), User: user, Providers: []providerView{}, SetupNeeded: needed, ContentDomain: a.Config.ContentDomain, BaseURL: a.Config.BaseURL.String()}
-	if cfg, err := a.Settings.Get(r.Context()); err == nil && cfg.DomainsPinned {
+	cfg, err := a.Settings.Get(r.Context())
+	if err != nil {
+		httpx.Error(w, r, err)
+		return
+	}
+	view.DefaultAccess = cfg.DefaultAccess
+	if cfg.DomainsPinned {
 		view.SignInDomains = cfg.AllowedDomains
 	}
 	for _, p := range a.Providers.Enabled(r.Context()) {

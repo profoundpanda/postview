@@ -33,6 +33,7 @@ export interface SessionView {
   signInDomains?: string[]
   contentDomain: string
   baseUrl: string
+  defaultAccess: AccessLevel
 }
 
 export interface Check {
