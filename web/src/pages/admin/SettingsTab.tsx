@@ -56,7 +56,7 @@ export function SettingsTab() {
 
   useEffect(() => {
     api
-      .get<Settings>('/_api/admin/settings')
+      .get<Settings>('/api/v1/admin/settings')
       .then((r) => {
         setS(r)
         setDomains(r.allowedDomains.join(', '))
@@ -68,7 +68,7 @@ export function SettingsTab() {
     setSaving(true)
     setError(null)
     try {
-      const r = await api.patch<Settings>('/_api/admin/settings', patch)
+      const r = await api.patch<Settings>('/api/v1/admin/settings', patch)
       setS(r)
       setSaved(section)
       setTimeout(() => setSaved(''), 2000)

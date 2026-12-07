@@ -9,12 +9,12 @@ import (
 
 func (a *API) adminRoutes() []route {
 	return []route{
-		{"GET /_api/admin/overview", a.authed(a.adminOverview)},
-		{"GET /_api/admin/settings", a.authed(a.adminSettings)},
-		{"PATCH /_api/admin/settings", a.authed(a.adminUpdateSettings)},
-		{"GET /_api/admin/artifacts", a.authed(a.adminArtifacts)},
-		{"GET /_api/admin/backups", a.authed(a.adminBackups)},
-		{"POST /_api/admin/backups", a.authed(a.adminRunBackup)},
+		{"GET /api/v1/admin/overview", a.authed(a.adminOverview)},
+		{"GET /api/v1/admin/settings", a.authed(a.adminSettings)},
+		{"PATCH /api/v1/admin/settings", a.authed(a.adminUpdateSettings)},
+		{"GET /api/v1/admin/artifacts", a.authed(a.adminArtifacts)},
+		{"GET /api/v1/admin/backups", a.authed(a.adminBackups)},
+		{"POST /api/v1/admin/backups", a.authed(a.adminRunBackup)},
 	}
 }
 

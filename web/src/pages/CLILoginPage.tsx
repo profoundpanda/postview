@@ -41,7 +41,7 @@ export function CLILoginPage() {
               className="w-full"
               onClick={() =>
                 api
-                  .post('/_api/cli/approve', { code, device })
+                  .post('/api/v1/cli/approve', { code, device })
                   .then(() => setDone(true))
                   .catch(setError)
               }

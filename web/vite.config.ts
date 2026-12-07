@@ -7,7 +7,7 @@ export default defineConfig({
   build: { outDir: 'dist', emptyOutDir: true },
   server: {
     proxy: {
-      '/_api': 'http://localhost:8080',
+      '/api': 'http://localhost:8080',
       '/oauth': 'http://localhost:8080',
       '/auth': 'http://localhost:8080',
     },

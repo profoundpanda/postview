@@ -32,6 +32,9 @@ type Config struct {
 	InternalListenAddr string
 	Secret             string
 	DevLogin           bool
+	// DashboardDir, from POSTVIEW_DASHBOARD_DIR, serves a custom dashboard build instead
+	// of the built-in one. See docs/dashboard.md for the pages it must cover.
+	DashboardDir string
 	// OfficeConverter is the LibreOffice binary used for deck previews; "off" disables them.
 	OfficeConverter string
 
@@ -145,6 +148,7 @@ func Load(getenv Getenv) (*Config, error) {
 		Secret:             get("SECRET", ""),
 		DevLogin:           devLogin,
 		OfficeConverter:    get("OFFICE_CONVERTER", ""),
+		DashboardDir:       get("DASHBOARD_DIR", ""),
 		GoogleClientID:     get("GOOGLE_CLIENT_ID", ""),
 		GoogleClientSecret: get("GOOGLE_CLIENT_SECRET", ""),
 		S3AccessKeyID:      get("S3_ACCESS_KEY_ID", ""),

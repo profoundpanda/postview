@@ -27,19 +27,19 @@ export interface PublishOptions {
 export async function publishFiles(files: LocalFile[], opts: PublishOptions, onProgress?: (msg: string) => void): Promise<PublishResult> {
   onProgress?.('Preparing files…')
   const hashed = await Promise.all(files.map(async (f) => ({ ...f, hash: await sha256(f.file) })))
-  const { missing } = await api.post<{ missing: string[] }>('/_api/artifacts/negotiate', { files: hashed.map((f) => ({ hash: f.hash })) })
+  const { missing } = await api.post<{ missing: string[] }>('/api/v1/artifacts/negotiate', { files: hashed.map((f) => ({ hash: f.hash })) })
   const toUpload = hashed.filter((f) => missing.includes(f.hash))
   let done = 0
   const queue = [...new Map(toUpload.map((f) => [f.hash, f])).values()]
   const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
     for (let f = queue.shift(); f; f = queue.shift()) {
-      await api.put(`/_api/blobs/${f.hash}`, f.file)
+      await api.put(`/api/v1/blobs/${f.hash}`, f.file)
       onProgress?.(`Uploading ${++done} of ${toUpload.length}…`)
     }
   })
   await Promise.all(workers)
   onProgress?.('Publishing…')
-  return api.post<PublishResult>('/_api/artifacts/publish', {
+  return api.post<PublishResult>('/api/v1/artifacts/publish', {
     ...opts,
     files: hashed.map((f) => ({ path: f.path, hash: f.hash, size: f.file.size })),
   })

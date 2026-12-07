@@ -10,7 +10,7 @@ export function PasswordReveal({ artifactId, className = '' }: { artifactId: str
   async function reveal() {
     setError('')
     try {
-      const r = await api.get<{ password: string }>(`/_api/artifacts/${artifactId}/password`)
+      const r = await api.get<{ password: string }>(`/api/v1/artifacts/${artifactId}/password`)
       setPassword(r.password)
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)

@@ -103,6 +103,8 @@ docker compose logs postview | grep "Finish setting up"
 
 Open the setup link from the logs, then configure everything else in the admin panel: members, allowed domains, defaults, limits, backups and the audit log.
 
+To make it your own, set `POSTVIEW_NAME` to rename it, or `POSTVIEW_DASHBOARD_DIR` to serve your own dashboard against the documented [`/api/v1`](docs/api.md). [`docs/dashboard.md`](docs/dashboard.md) lists the pages a dashboard must cover.
+
 [`DEPLOY.md`](DEPLOY.md) lists the requirements and a reference setup. It's written so a coding agent can translate it into Terraform, Pulumi, CDK, Bicep, Helm or plain Compose.
 
 ## Development

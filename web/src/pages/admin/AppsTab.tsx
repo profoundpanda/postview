@@ -16,7 +16,7 @@ export function AppsTab() {
   const load = useCallback(
     () =>
       api
-        .get<{ clients: Client[] }>('/_api/oauth/clients')
+        .get<{ clients: Client[] }>('/api/v1/oauth/clients')
         .then((r) => setClients(r.clients ?? []))
         .catch(setError),
     [],
@@ -39,7 +39,7 @@ export function AppsTab() {
               <div className="truncate text-xs text-zinc-500">{c.redirectUris.join(', ')}</div>
             </div>
             <span className="text-xs text-zinc-500">registered {relativeTime(c.createdAt)}</span>
-            <Button variant="ghost" onClick={() => api.del(`/_api/oauth/clients/${c.clientId}`).then(load).catch(setError)}>
+            <Button variant="ghost" onClick={() => api.del(`/api/v1/oauth/clients/${c.clientId}`).then(load).catch(setError)}>
               Disconnect
             </Button>
           </div>

@@ -3,10 +3,21 @@ import { CenteredPage } from '../components/Layout'
 import { Card, ErrorBanner, LinkButton } from '../components/ui'
 import { useSession } from '../context/session'
 
+// Only same-site paths, so a link can't send a signed-in person elsewhere. Parsing the
+// way the browser will catches tricks a string check misses, such as /<tab>/evil.com.
+function safeNext(next: string | null) {
+  try {
+    const url = new URL(next || '/', window.location.origin)
+    return url.origin === window.location.origin && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : '/'
+  } catch {
+    return '/'
+  }
+}
+
 export function LoginPage() {
   const { session } = useSession()
   const [params] = useSearchParams()
-  const next = params.get('next') ?? '/'
+  const next = safeNext(params.get('next'))
   const error = params.get('error')
 
   if (session?.user) return <Navigate to={next} replace />

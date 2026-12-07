@@ -30,9 +30,9 @@ export function ArtifactPage() {
 
   const load = useCallback(async () => {
     try {
-      const a = await api.get<Artifact>(`/_api/artifacts/${slug}`)
+      const a = await api.get<Artifact>(`/api/v1/artifacts/${slug}`)
       setArtifact(a)
-      setVersions(a.deletedAt ? [] : (await api.get<{ versions: Version[] }>(`/_api/artifacts/${a.id}/versions`)).versions)
+      setVersions(a.deletedAt ? [] : (await api.get<{ versions: Version[] }>(`/api/v1/artifacts/${a.id}/versions`)).versions)
     } catch (e) {
       setError(e)
     }
@@ -66,7 +66,7 @@ export function ArtifactPage() {
   async function patch(body: Patch) {
     setError(null)
     try {
-      const updated = await api.patch<Artifact>(`/_api/artifacts/${a.id}`, body)
+      const updated = await api.patch<Artifact>(`/api/v1/artifacts/${a.id}`, body)
       setArtifact(updated)
       setSaved(Date.now())
       if (updated.slug !== slug) navigate(`/a/${updated.slug}`, { replace: true })
@@ -120,7 +120,7 @@ export function ArtifactPage() {
           </span>
           {a.deletedAt ? (
             a.permissions.canManage && (
-              <Button variant="secondary" onClick={() => run(() => api.post(`/_api/artifacts/${a.id}/untrash`))}>
+              <Button variant="secondary" onClick={() => run(() => api.post(`/api/v1/artifacts/${a.id}/untrash`))}>
                 <Undo2 size={16} /> Restore
               </Button>
             )
@@ -160,7 +160,7 @@ export function ArtifactPage() {
               className="w-full justify-start text-zinc-500 hover:text-red-600"
               onClick={() => {
                 if (confirm(`Archive "${a.title}"? Its link stops working until someone restores it. Nothing is deleted.`))
-                  run(() => api.del(`/_api/artifacts/${a.id}`)).then(() => navigate('/'))
+                  run(() => api.del(`/api/v1/artifacts/${a.id}`)).then(() => navigate('/'))
               }}
             >
               <Archive size={16} /> Archive this artifact
@@ -319,7 +319,7 @@ function Versions({ artifact: a, versions, run }: { artifact: Artifact; versions
                 <button
                   type="button"
                   className="text-sm text-zinc-600 hover:underline dark:text-zinc-400"
-                  onClick={() => run(() => api.post(`/_api/artifacts/${a.id}/restore`, { version: v.number }))}
+                  onClick={() => run(() => api.post(`/api/v1/artifacts/${a.id}/restore`, { version: v.number }))}
                 >
                   Restore
                 </button>
@@ -332,7 +332,7 @@ function Versions({ artifact: a, versions, run }: { artifact: Artifact; versions
                   <button
                     type="button"
                     className="text-accent hover:underline"
-                    onClick={() => run(() => api.post(`/_api/artifacts/${a.id}/revisions/${r.id}/restore`))}
+                    onClick={() => run(() => api.post(`/api/v1/artifacts/${a.id}/revisions/${r.id}/restore`))}
                   >
                     Undo this overwrite
                   </button>
@@ -403,7 +403,7 @@ function OwnerPicker({ artifact: a, onPatch }: { artifact: Artifact; onPatch: (p
   const [users, setUsers] = useState<User[] | null>(null)
   useEffect(() => {
     api
-      .get<{ users: User[] }>('/_api/people')
+      .get<{ users: User[] }>('/api/v1/people')
       .then((r) => setUsers(r.users.filter((u) => !u.disabledAt)))
       .catch(() => setUsers([]))
   }, [])

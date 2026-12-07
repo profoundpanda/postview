@@ -9,8 +9,8 @@ import (
 
 func (a *API) dataRoutes() []route {
 	return []route{
-		{"GET /_api/artifacts/{ref}/data", a.authed(a.getData)},
-		{"DELETE /_api/artifacts/{ref}/data", a.authed(a.resetData)},
+		{"GET /api/v1/artifacts/{ref}/data", a.authed(a.getData)},
+		{"DELETE /api/v1/artifacts/{ref}/data", a.authed(a.resetData)},
 	}
 }
 

@@ -19,7 +19,7 @@ export function SetupPage() {
 
   useEffect(() => {
     api
-      .get<SetupStatus>(`/_api/setup?token=${encodeURIComponent(token)}`)
+      .get<SetupStatus>(`/api/v1/setup?token=${encodeURIComponent(token)}`)
       .then((s) => {
         setStatus(s)
         setDomains((s.allowedDomains ?? []).join(', '))
@@ -33,7 +33,7 @@ export function SetupPage() {
     setSaving(true)
     setError(null)
     try {
-      const s = await api.post<SetupStatus>('/_api/setup', {
+      const s = await api.post<SetupStatus>('/api/v1/setup', {
         token,
         allowedDomains: domains.split(/[,\s]+/).filter(Boolean),
       })

@@ -6,10 +6,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/profoundpanda/postview/internal/access"
@@ -25,6 +27,8 @@ import (
 	"github.com/profoundpanda/postview/internal/content"
 	"github.com/profoundpanda/postview/internal/datahttp"
 	"github.com/profoundpanda/postview/internal/diskguard"
+	"github.com/profoundpanda/postview/internal/domain"
+	"github.com/profoundpanda/postview/internal/httpx"
 	"github.com/profoundpanda/postview/internal/lock"
 	"github.com/profoundpanda/postview/internal/mcpserver"
 	"github.com/profoundpanda/postview/internal/oauth"
@@ -198,7 +202,16 @@ func (a *App) init(ctx context.Context) error {
 	if a.cfg.DevLogin {
 		mux.HandleFunc("GET /auth/dev/login", devlogin.LoginForm(a.cfg.URL("/auth/dev/callback")))
 	}
-	mux.Handle("/", server.SPA(web.Dist()))
+	dashboard, err := a.dashboard()
+	if err != nil {
+		return err
+	}
+	unknownAPI := func(w http.ResponseWriter, r *http.Request) {
+		httpx.Error(w, r, domain.NewError(domain.ErrNotFound, "no such API route: "+r.Method+" "+r.URL.Path))
+	}
+	mux.HandleFunc("/api", unknownAPI)
+	mux.HandleFunc("/api/", unknownAPI)
+	mux.Handle("/", server.SPA(dashboard))
 
 	a.handler = server.New(a.cfg, mux, contentServer, a.ready)
 	a.jobs = append(a.jobs,
@@ -325,4 +338,48 @@ func (a *App) Close() error {
 		errs = append(errs, a.lock.Release())
 	}
 	return errors.Join(errs...)
+}
+
+func (a *App) dashboard() (fs.FS, error) {
+	if a.cfg.DashboardDir == "" {
+		return web.Dist(), nil
+	}
+	dir := dashboardDir(a.cfg.DashboardDir)
+	if _, err := fs.Stat(dir, "index.html"); err != nil {
+		return nil, fmt.Errorf("POSTVIEW_DASHBOARD_DIR %q must contain index.html: %w", a.cfg.DashboardDir, err)
+	}
+	return dir, nil
+}
+
+// dashboardDir serves a custom dashboard to anyone, signed in or not, so it hides
+// dotfiles such as .env or .git and follows no symlinks: a link could point at a
+// dotfile, or outside the folder. It opens the folder by path on every request, so
+// replacing it needs no restart.
+type dashboardDir string
+
+func (d dashboardDir) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	}
+	root, err := os.OpenRoot(string(d))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	if name != "." {
+		parts := strings.Split(name, "/")
+		for i, part := range parts {
+			if strings.HasPrefix(part, ".") {
+				return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+			}
+			info, err := root.Lstat(strings.Join(parts[:i+1], "/"))
+			if err != nil {
+				return nil, err
+			}
+			if info.Mode()&fs.ModeSymlink != 0 {
+				return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+			}
+		}
+	}
+	return root.Open(name)
 }

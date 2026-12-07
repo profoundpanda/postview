@@ -14,7 +14,7 @@ export function TagsPage() {
   const [editing, setEditing] = useState<{ from: string; to: string } | null>(null)
   const [error, setError] = useState<unknown>(null)
 
-  const load = useCallback(() => api.get<{ tags: Tag[] }>('/_api/tags').then((r) => setTags(r.tags)), [])
+  const load = useCallback(() => api.get<{ tags: Tag[] }>('/api/v1/tags').then((r) => setTags(r.tags)), [])
   useEffect(() => {
     load().catch(setError)
   }, [load])
@@ -29,11 +29,11 @@ export function TagsPage() {
     }
   }
 
-  const add = () => run(() => api.post('/_api/tags', { name }).then(() => setName('')))
-  const rename = () => editing && run(() => api.patch(`/_api/tags/${encodeURIComponent(editing.from)}`, { name: editing.to }).then(() => setEditing(null)))
+  const add = () => run(() => api.post('/api/v1/tags', { name }).then(() => setName('')))
+  const rename = () => editing && run(() => api.patch(`/api/v1/tags/${encodeURIComponent(editing.from)}`, { name: editing.to }).then(() => setEditing(null)))
   const remove = (t: Tag) => {
     const note = t.artifacts ? ` It will be removed from ${t.artifacts} artifact${t.artifacts === 1 ? '' : 's'}.` : ''
-    if (confirm(`Delete the tag "${t.name}"?${note}`)) run(() => api.del(`/_api/admin/tags/${encodeURIComponent(t.name)}`))
+    if (confirm(`Delete the tag "${t.name}"?${note}`)) run(() => api.del(`/api/v1/admin/tags/${encodeURIComponent(t.name)}`))
   }
 
   return (

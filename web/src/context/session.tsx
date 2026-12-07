@@ -17,7 +17,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setSession(await api.get<SessionView>('/_api/session'))
+      setSession(await api.get<SessionView>('/api/v1/session'))
     } finally {
       setLoading(false)
     }

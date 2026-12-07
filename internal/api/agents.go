@@ -14,23 +14,23 @@ import (
 
 func (a *API) agentRoutes() []route {
 	return []route{
-		{"GET /_api/keys", a.authed(a.listKeys)},
-		{"POST /_api/keys", a.authed(a.createKey)},
-		{"DELETE /_api/keys/{id}", a.authed(a.revokeKey)},
+		{"GET /api/v1/keys", a.authed(a.listKeys)},
+		{"POST /api/v1/keys", a.authed(a.createKey)},
+		{"DELETE /api/v1/keys/{id}", a.authed(a.revokeKey)},
 
-		{"POST /_api/cli/approve", a.authed(a.approveCLI)},
-		{"GET /_api/cli/poll", a.pollCLI},
+		{"POST /api/v1/cli/approve", a.authed(a.approveCLI)},
+		{"GET /api/v1/cli/poll", a.pollCLI},
 
-		{"GET /_api/oauth/consent", a.authed(a.consentInfo)},
-		{"POST /_api/oauth/consent", a.authed(a.consentDecision)},
-		{"GET /_api/oauth/clients", a.authed(a.listOAuthClients)},
-		{"DELETE /_api/oauth/clients/{id}", a.authed(a.revokeOAuthClient)},
+		{"GET /api/v1/oauth/consent", a.authed(a.consentInfo)},
+		{"POST /api/v1/oauth/consent", a.authed(a.consentDecision)},
+		{"GET /api/v1/oauth/clients", a.authed(a.listOAuthClients)},
+		{"DELETE /api/v1/oauth/clients/{id}", a.authed(a.revokeOAuthClient)},
 
-		{"PUT /_api/uploads/{sig}", a.putUpload},
-		{"GET /_api/upload-links/{id}", a.authed(a.getUploadLink)},
-		{"POST /_api/upload-links/{id}", a.authed(a.publishUploadLink)},
+		{"PUT /api/v1/uploads/{sig}", a.putUpload},
+		{"GET /api/v1/upload-links/{id}", a.authed(a.getUploadLink)},
+		{"POST /api/v1/upload-links/{id}", a.authed(a.publishUploadLink)},
 
-		{"GET /_api/connect", a.authed(a.connectInfo)},
+		{"GET /api/v1/connect", a.authed(a.connectInfo)},
 	}
 }
 

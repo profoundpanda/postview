@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DropZone } from '../components/DropZone'
 import { Button, Card, ErrorBanner, PageHeader, Spinner } from '../components/ui'
 import { api } from '../lib/api'
@@ -8,10 +8,11 @@ import { useSession } from '../context/session'
 import type { LocalFile } from '../lib/upload'
 import type { AccessLevel, PublishResult } from '../lib/types'
 
-interface Link {
+interface UploadLink {
   id: string
   options: { title?: string; artifact?: string; mode?: string; access?: AccessLevel }
   expiresAt: string
+  result?: PublishResult
 }
 
 async function sha256(file: File) {
@@ -23,13 +24,13 @@ export function UploadLinkPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { session } = useSession()
-  const [link, setLink] = useState<Link | null>(null)
+  const [link, setLink] = useState<UploadLink | null>(null)
   const [files, setFiles] = useState<LocalFile[]>([])
   const [error, setError] = useState<unknown>(null)
   const [progress, setProgress] = useState('')
 
   useEffect(() => {
-    api.get<Link>(`/_api/upload-links/${id}`).then(setLink).catch(setError)
+    api.get<UploadLink>(`/api/v1/upload-links/${id}`).then(setLink).catch(setError)
   }, [id])
 
   async function publish() {
@@ -37,10 +38,10 @@ export function UploadLinkPage() {
     try {
       setProgress('Uploading…')
       const hashed = await Promise.all(files.map(async (f) => ({ ...f, hash: await sha256(f.file) })))
-      const { missing } = await api.post<{ missing: string[] }>('/_api/artifacts/negotiate', { files: hashed })
-      for (const f of hashed.filter((f) => missing.includes(f.hash))) await api.put(`/_api/blobs/${f.hash}`, f.file)
+      const { missing } = await api.post<{ missing: string[] }>('/api/v1/artifacts/negotiate', { files: hashed })
+      for (const f of hashed.filter((f) => missing.includes(f.hash))) await api.put(`/api/v1/blobs/${f.hash}`, f.file)
       setProgress('Publishing…')
-      const res = await api.post<PublishResult>(`/_api/upload-links/${id}`, { files: hashed.map((f) => ({ path: f.path, hash: f.hash, size: f.file.size })) })
+      const res = await api.post<PublishResult>(`/api/v1/upload-links/${id}`, { files: hashed.map((f) => ({ path: f.path, hash: f.hash, size: f.file.size })) })
       navigate(`/a/${res.artifact.slug}`)
     } catch (e) {
       setError(e)
@@ -50,6 +51,19 @@ export function UploadLinkPage() {
 
   if (!link) return error ? <ErrorBanner error={error} /> : <Spinner />
   const o = link.options
+  if (link.result) {
+    const a = link.result.artifact
+    return (
+      <div className="mx-auto max-w-xl">
+        <PageHeader title="Already uploaded" description="This link has been used." />
+        <Card className="p-5">
+          <Link to={`/a/${a.slug}`} className="text-sm font-medium text-accent hover:underline">
+            Open {a.title}
+          </Link>
+        </Card>
+      </div>
+    )
+  }
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader
