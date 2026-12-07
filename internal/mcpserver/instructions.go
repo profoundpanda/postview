@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/profoundpanda/postview/internal/config"
 )
 
 // The first line must carry the whole pitch in at most 250 characters: Codex shows
@@ -50,6 +52,12 @@ const guideUploads = `Uploading binary or large files:
 - Otherwise send base64 pieces of up to about 4 MB with upload_chunk, in order, then call commit_upload.
 - If you can't reach the files at all (for example they are on the person's computer), call create_upload_link and give the person the link to drop the files on.
 - commit_upload and create_upload_link take the same title, description, tags and access options as publish_artifact.`
+
+// instructionsFor puts the instance's name in the instructions. Only the capitalised
+// product name changes: the 'postview' React import stays as it is.
+func instructionsFor(name string) string {
+	return strings.ReplaceAll(instructions, config.DefaultName, name)
+}
 
 func guideTopics(deckPreviews bool) map[string]string {
 	deck := "This server doesn't preview .pptx files: viewers get a download link, so mention that, or offer an HTML deck too."

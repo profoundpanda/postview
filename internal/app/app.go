@@ -152,6 +152,7 @@ func (a *App) init(ctx context.Context) error {
 		DashboardURL:        a.cfg.URL,
 		Activity:            activity,
 		DeckPreviews:        conv != nil,
+		Name:                a.cfg.Name,
 	})
 
 	contentServer := content.New(content.Deps{
@@ -192,7 +193,7 @@ func (a *App) init(ctx context.Context) error {
 	mux.HandleFunc("GET /skill/SKILL.md", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="SKILL.md"`)
-		w.Write(skill.Markdown)
+		w.Write(skill.Render(a.cfg.Name, a.cfg.Slug()))
 	})
 	if a.cfg.DevLogin {
 		mux.HandleFunc("GET /auth/dev/login", devlogin.LoginForm(a.cfg.URL("/auth/dev/callback")))
@@ -226,7 +227,7 @@ func (a *App) announceSetup(ctx context.Context) error {
 	}
 	link := a.cfg.URL("/setup?token=" + token)
 	slog.Warn("instance is not set up yet; open the setup link to finish", "setup_url", link)
-	fmt.Fprintf(os.Stderr, "\n  Finish setting up Postview: %s\n\n", link)
+	fmt.Fprintf(os.Stderr, "\n  Finish setting up %s: %s\n\n", a.cfg.Name, link)
 	return nil
 }
 

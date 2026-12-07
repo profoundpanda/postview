@@ -160,6 +160,8 @@ type providerView struct {
 }
 
 type sessionView struct {
+	AppName     string         `json:"appName"`
+	AppSlug     string         `json:"appSlug"`
 	User        *domain.User   `json:"user"`
 	Providers   []providerView `json:"providers"`
 	SetupNeeded bool           `json:"setupNeeded"`
@@ -180,7 +182,7 @@ func (a *API) session(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	view := sessionView{User: user, Providers: []providerView{}, SetupNeeded: needed, ContentDomain: a.Config.ContentDomain, BaseURL: a.Config.BaseURL.String()}
+	view := sessionView{AppName: a.Config.Name, AppSlug: a.Config.Slug(), User: user, Providers: []providerView{}, SetupNeeded: needed, ContentDomain: a.Config.ContentDomain, BaseURL: a.Config.BaseURL.String()}
 	if cfg, err := a.Settings.Get(r.Context()); err == nil && cfg.DomainsPinned {
 		view.SignInDomains = cfg.AllowedDomains
 	}

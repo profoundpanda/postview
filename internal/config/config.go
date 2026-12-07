@@ -7,11 +7,22 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/profoundpanda/postview/internal/settings"
 )
 
+// DefaultName is the product name shown when POSTVIEW_NAME isn't set.
+const DefaultName = "Postview"
+
+// maxNameLength keeps the MCP instructions' first line within the 250 characters
+// Codex shows, with the name in it.
+const maxNameLength = 30
+
 type Config struct {
+	// Name is what people and assistants see this instance called, from POSTVIEW_NAME.
+	Name          string
 	BaseURL       *url.URL
 	ContentDomain string
 	DataDir       string
@@ -42,6 +53,30 @@ func (c *Config) Secrets() settings.Secrets {
 }
 
 func (c *Config) Secure() bool { return c.BaseURL.Scheme == "https" }
+
+// Slug is Name as an identifier, such as "artifact-hub": the MCP server name and
+// the name suggested for connectors and skills.
+func (c *Config) Slug() string { return Slugify(c.Name) }
+
+func Slugify(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(name) {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			dash = false
+		} else {
+			dash = true
+		}
+	}
+	if b.Len() == 0 {
+		return "postview"
+	}
+	return b.String()
+}
 
 func (c *Config) BaseHost() string { return c.BaseURL.Host }
 
@@ -95,7 +130,13 @@ func Load(getenv Getenv) (*Config, error) {
 		defaultListen = "127.0.0.1:8080"
 	}
 
+	name := get("NAME", DefaultName)
+	if utf8.RuneCountInString(name) > maxNameLength || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return nil, fmt.Errorf("POSTVIEW_NAME must be one line of at most %d characters, got %q", maxNameLength, name)
+	}
+
 	cfg := &Config{
+		Name:               name,
 		BaseURL:            base,
 		ContentDomain:      strings.ToLower(contentDomain),
 		DataDir:            get("DATA_DIR", "./data"),

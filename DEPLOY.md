@@ -42,6 +42,7 @@ Only a few settings are environment variables: the hostnames and every secret. S
 | `POSTVIEW_GOOGLE_CLIENT_ID` / `POSTVIEW_GOOGLE_CLIENT_SECRET` | yes, outside local development | | Google OAuth client for sign-in (§4) |
 | `POSTVIEW_ALLOWED_DOMAINS` | no | `example.com` | Comma-separated. Only these email domains can sign in, even with an invite, and they join without one. Existing sessions and keys for other addresses stop working. Unset, the domains are managed in Admin → Settings and invites can admit anyone |
 | `POSTVIEW_S3_ACCESS_KEY_ID` / `POSTVIEW_S3_SECRET_ACCESS_KEY` | for S3 backups | | Keys for the backup bucket chosen in Admin → Backups. Also used by `postview backup` and `postview restore` |
+| `POSTVIEW_NAME` | no | `Artifact Hub` | What people and assistants see this instance called: the dashboard, sign-in and connect pages, the MCP server's title and instructions, and the skill. Up to 30 characters, default `Postview`. Connector snippets use it as a slug (`artifact-hub`). The CLI, the `postview` SDK import and the `POSTVIEW_*` variables keep their names |
 | `POSTVIEW_OFFICE_CONVERTER` | no | `/usr/bin/soffice` | LibreOffice binary for deck previews. Found on `PATH` automatically; `off` disables previews |
 
 ## 3. Reference setup: one VM with Docker Compose

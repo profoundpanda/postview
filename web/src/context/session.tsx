@@ -32,7 +32,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     refresh()
   }, [refresh])
 
+  useEffect(() => {
+    if (session?.appName) document.title = session.appName
+  }, [session?.appName])
+
   return <SessionContext.Provider value={{ session, loading, refresh, signOut }}>{children}</SessionContext.Provider>
+}
+
+export interface AppName {
+  name: string
+  slug: string
+}
+
+export function useAppName(): AppName {
+  const { session } = useSession()
+  return { name: session?.appName || 'Postview', slug: session?.appSlug || 'postview' }
 }
 
 export function useSession() {

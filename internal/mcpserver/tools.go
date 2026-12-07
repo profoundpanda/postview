@@ -106,7 +106,7 @@ func (s *Server) register(srv *mcp.Server) {
 	add(s, srv, &mcp.Tool{
 		Name:        "guide",
 		Title:       "Guide",
-		Description: "Read how to build for Postview before starting on one of these topics: " + topicNames(topics) + ".",
+		Description: "Read how to build for " + s.name() + " before starting on one of these topics: " + topicNames(topics) + ".",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, func(_ context.Context, _ access.Principal, args GuideArgs) (GuideOut, error) {
 		text, ok := topics[args.Topic]

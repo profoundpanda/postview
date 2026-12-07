@@ -5,12 +5,13 @@ import { CenteredPage } from '../components/Layout'
 import { Button, Card, ErrorBanner, Field, Input, LinkButton, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import type { SetupStatus } from '../lib/types'
-import { useSession } from '../context/session'
+import { useAppName, useSession } from '../context/session'
 
 export function SetupPage() {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const { session } = useSession()
+  const app = useAppName()
   const [status, setStatus] = useState<SetupStatus | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [domains, setDomains] = useState('')
@@ -50,7 +51,7 @@ export function SetupPage() {
     <CenteredPage>
       <Card className="space-y-6 p-6">
         <div>
-          <h1 className="text-lg font-semibold">Set up Postview</h1>
+          <h1 className="text-lg font-semibold">Set up {app.name}</h1>
           <p className="mt-1 text-sm text-zinc-500">A few checks, then sign in to become the administrator.</p>
         </div>
         <ErrorBanner error={error} />
@@ -90,7 +91,7 @@ export function SetupPage() {
                   <CopyLine value={status.redirectUri} />
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     Put its ID and secret in the server's environment as <code className="font-mono text-xs">POSTVIEW_GOOGLE_CLIENT_ID</code> and{' '}
-                    <code className="font-mono text-xs">POSTVIEW_GOOGLE_CLIENT_SECRET</code>, then restart Postview and reload this page.
+                    <code className="font-mono text-xs">POSTVIEW_GOOGLE_CLIENT_SECRET</code>, then restart {app.name} and reload this page.
                   </p>
                 </>
               )}
