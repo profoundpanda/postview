@@ -39,6 +39,27 @@ func TestCustomDashboardServesEveryPage(t *testing.T) {
 	}
 }
 
+func TestCustomDashboardHidesDotfilesAndEscapes(t *testing.T) {
+	dir := t.TempDir()
+	outside := filepath.Join(t.TempDir(), "secret.txt")
+	os.WriteFile(outside, []byte("outside secret"), 0o644)
+	os.WriteFile(filepath.Join(dir, "index.html"), []byte("<p>custom dashboard</p>"), 0o644)
+	os.WriteFile(filepath.Join(dir, ".env"), []byte("TOKEN=dotfile secret"), 0o644)
+	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
+	os.WriteFile(filepath.Join(dir, ".git", "config"), []byte("git secret"), 0o644)
+	if err := os.Symlink(outside, filepath.Join(dir, "linked.txt")); err != nil {
+		t.Fatal(err)
+	}
+
+	ti := newInstanceWith(t, map[string]string{"POSTVIEW_DASHBOARD_DIR": dir})
+	c := ti.client(false)
+	for _, path := range []string{"/.env", "/.git/config", "/linked.txt", "/%2e%2e/secret.txt"} {
+		if _, body := ti.do(c, "GET", ti.base+path, "", nil); strings.Contains(body, "secret") {
+			t.Errorf("%s leaked %q", path, body)
+		}
+	}
+}
+
 func TestCustomDashboardNeedsIndex(t *testing.T) {
 	cfg, err := config.Load(func(k string) string {
 		return map[string]string{

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/profoundpanda/postview/internal/access"
@@ -337,14 +338,30 @@ func (a *App) Close() error {
 	return errors.Join(errs...)
 }
 
-// dashboard is the built-in dashboard, or the build in POSTVIEW_DASHBOARD_DIR.
 func (a *App) dashboard() (fs.FS, error) {
 	if a.cfg.DashboardDir == "" {
 		return web.Dist(), nil
 	}
-	dir := os.DirFS(a.cfg.DashboardDir)
+	dir := dashboardDir(a.cfg.DashboardDir)
 	if _, err := fs.Stat(dir, "index.html"); err != nil {
 		return nil, fmt.Errorf("POSTVIEW_DASHBOARD_DIR %q must contain index.html: %w", a.cfg.DashboardDir, err)
 	}
 	return dir, nil
+}
+
+// dashboardDir serves a custom dashboard to anyone, signed in or not, so it hides
+// dotfiles such as .env or .git and refuses symlinks that lead outside the folder.
+// It opens the folder by path on every request, so replacing it needs no restart.
+type dashboardDir string
+
+func (d dashboardDir) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
+	}
+	for _, part := range strings.Split(name, "/") {
+		if part != "." && strings.HasPrefix(part, ".") {
+			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+		}
+	}
+	return os.OpenInRoot(string(d), name)
 }

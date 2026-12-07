@@ -21,7 +21,8 @@ POSTVIEW_DASHBOARD_DIR=/srv/my-dashboard postview serve
   environment:
     POSTVIEW_DASHBOARD_DIR: /dashboard
   ```
-- Postview reads the folder on each request, so you can deploy a new build without restarting.
+- Postview reads the folder on each request, so you can deploy a new build, or swap the folder, without restarting.
+- **Everything in the folder is public**, served to anyone who can reach the server, signed in or not. Put only the build there. Postview never serves hidden files or folders (any path segment starting with `.`, such as `.env` or `.git/`), or symlinks that lead outside the folder.
 
 [`examples/dashboard/`](../examples/dashboard) is a working dashboard in about 130 lines of plain JavaScript with no build step. It covers every required page below. Start from it, or from the built-in dashboard in [`web/`](../web).
 

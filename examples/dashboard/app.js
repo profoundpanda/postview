@@ -23,6 +23,9 @@ async function api(method, path, body) {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const show = (html) => (page.innerHTML = html)
 const fail = (e) => show(`<p class="error">${esc(e.message || e)}</p>`)
+// Only same-site paths: anything else would let a link send a signed-in person to
+// another site, or run a javascript: URL on this one. Matches the server's rule.
+const safeNext = (next) => (next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/')
 const goToLogin = () => location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
 
 async function sha256(file) {
@@ -31,7 +34,7 @@ async function sha256(file) {
 }
 
 function login(session) {
-  const next = params.get('next') || '/'
+  const next = safeNext(params.get('next'))
   if (session.user) return location.replace(next)
   const error = params.get('error') ? `<p class="error">${esc(params.get('error'))}</p>` : ''
   if (session.setupNeeded) return show(`<h1>Sign in</h1>${error}<p>This instance isn't set up yet. Open the setup link printed in the server logs.</p>`)
@@ -61,8 +64,12 @@ async function consent(session) {
     <button data-approve="false">Cancel</button> <button class="primary" data-approve="true">Allow</button>`)
   for (const b of page.querySelectorAll('button')) {
     b.onclick = async () => {
-      const { redirect } = await api('POST', '/oauth/consent', { query: location.search.slice(1), approve: b.dataset.approve === 'true' }).catch(fail)
-      if (redirect) location.assign(redirect)
+      try {
+        const { redirect } = await api('POST', '/oauth/consent', { query: location.search.slice(1), approve: b.dataset.approve === 'true' })
+        location.assign(redirect)
+      } catch (e) {
+        fail(e)
+      }
     }
   }
 }
@@ -116,7 +123,11 @@ async function main() {
   document.getElementById('app-name').textContent = session.appName
   if (session.user) {
     document.getElementById('who').innerHTML = `${esc(session.user.email)} <button id="sign-out">Sign out</button>`
-    document.getElementById('sign-out').onclick = () => fetch('/auth/logout', { method: 'POST' }).then(() => location.assign('/login'))
+    document.getElementById('sign-out').onclick = async () => {
+      const res = await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch((e) => e)
+      if (res instanceof Response && res.ok) location.assign('/login')
+      else fail(new Error(`Signing out failed${res instanceof Response ? ` (${res.status})` : ''}. Try again.`))
+    }
   }
 
   const path = location.pathname

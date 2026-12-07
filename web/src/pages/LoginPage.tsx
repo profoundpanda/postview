@@ -3,10 +3,15 @@ import { CenteredPage } from '../components/Layout'
 import { Card, ErrorBanner, LinkButton } from '../components/ui'
 import { useSession } from '../context/session'
 
+// Only same-site paths, matching the server's rule, so a link can't send a signed-in person elsewhere.
+function safeNext(next: string | null) {
+  return next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/'
+}
+
 export function LoginPage() {
   const { session } = useSession()
   const [params] = useSearchParams()
-  const next = params.get('next') ?? '/'
+  const next = safeNext(params.get('next'))
   const error = params.get('error')
 
   if (session?.user) return <Navigate to={next} replace />
