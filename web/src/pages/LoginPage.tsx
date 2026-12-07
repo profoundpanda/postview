@@ -8,7 +8,7 @@ import { useSession } from '../context/session'
 function safeNext(next: string | null) {
   try {
     const url = new URL(next || '/', window.location.origin)
-    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '/'
+    return url.origin === window.location.origin && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : '/'
   } catch {
     return '/'
   }

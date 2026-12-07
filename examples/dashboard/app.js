@@ -26,10 +26,11 @@ const fail = (e) => show(`<p class="error">${esc(e.message || e)}</p>`)
 // Only same-site paths: anything else would let a link send a signed-in person to
 // another site, or run a javascript: URL on this one. Parsing the way the browser will
 // catches tricks a string check misses, such as /<tab>/evil.com becoming //evil.com.
+// The parsed path can itself start with // (/..//evil.com), and is refused then too.
 function safeNext(next) {
   try {
     const url = new URL(next || '/', location.origin)
-    return url.origin === location.origin ? url.pathname + url.search + url.hash : '/'
+    return url.origin === location.origin && !url.pathname.startsWith('//') ? url.pathname + url.search + url.hash : '/'
   } catch {
     return '/'
   }

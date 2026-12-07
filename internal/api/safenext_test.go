@@ -15,6 +15,11 @@ func TestSafeNextStaysOnSite(t *testing.T) {
 		"/\r/evil.com":            "/",
 		"/ /evil.com":             "/",
 		"javascript:alert(1)":     "/",
+		"/..//evil.com":           "/",
+		"/.//evil.com":            "/",
+		"/%2e%2e//evil.com":       "/",
+		"/a/../b":                 "/",
+		"/admin/":                 "/admin/",
 	} {
 		if got := safeNext(next); got != want {
 			t.Errorf("safeNext(%q) = %q, want %q", next, got, want)

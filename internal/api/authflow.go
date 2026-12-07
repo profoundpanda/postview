@@ -146,14 +146,23 @@ func (a *API) contentSlug(u *url.URL) (string, bool) {
 	return slug, true
 }
 
-// safeNext keeps post-login redirects on this origin.
 // safeNext keeps sign-in redirects on this site. Browsers drop tabs and newlines
-// from URLs and read a backslash as a slash, so "/\t/evil.com" or "/\\evil.com" would
-// become "//evil.com"; anything with whitespace, control characters or a backslash is refused.
+// from URLs, read a backslash as a slash and resolve dot segments, so "/\t/evil.com",
+// "/\\evil.com" or "/..//evil.com" could become "//evil.com". Anything with whitespace,
+// control characters, a backslash or a dot segment is refused.
 func safeNext(next string) string {
 	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
 		strings.ContainsFunc(next, func(r rune) bool { return r == '\\' || unicode.IsSpace(r) || unicode.IsControl(r) }) {
 		return "/"
+	}
+	u, err := url.Parse(next)
+	if err != nil {
+		return "/"
+	}
+	for seg := range strings.SplitSeq(u.Path, "/") {
+		if seg == "." || seg == ".." {
+			return "/"
+		}
 	}
 	return next
 }

@@ -12,11 +12,8 @@ import (
 
 func TestCustomDashboardServesEveryPage(t *testing.T) {
 	dir := t.TempDir()
-	if err := os.MkdirAll(filepath.Join(dir, "assets"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	os.WriteFile(filepath.Join(dir, "index.html"), []byte("<p>custom dashboard</p>"), 0o644)
-	os.WriteFile(filepath.Join(dir, "assets", "app.js"), []byte("console.log(1)"), 0o644)
+	writeFile(t, filepath.Join(dir, "index.html"), "<p>custom dashboard</p>")
+	writeFile(t, filepath.Join(dir, "assets", "app.js"), "console.log(1)")
 
 	ti := newInstanceWith(t, map[string]string{"POSTVIEW_DASHBOARD_DIR": dir})
 	c := ti.client(false)
@@ -44,18 +41,14 @@ func TestCustomDashboardServesEveryPage(t *testing.T) {
 func TestCustomDashboardHidesDotfilesAndEscapes(t *testing.T) {
 	dir := t.TempDir()
 	outside := filepath.Join(t.TempDir(), "secret.txt")
-	os.WriteFile(outside, []byte("outside secret"), 0o644)
-	os.WriteFile(filepath.Join(dir, "index.html"), []byte("<p>custom dashboard</p>"), 0o644)
-	os.WriteFile(filepath.Join(dir, ".env"), []byte("TOKEN=dotfile secret"), 0o644)
-	os.MkdirAll(filepath.Join(dir, ".git"), 0o755)
-	os.WriteFile(filepath.Join(dir, ".git", "config"), []byte("git secret"), 0o644)
-	if err := os.Symlink(outside, filepath.Join(dir, "linked.txt")); err != nil {
-		t.Fatal(err)
-	}
-	os.Symlink(".env", filepath.Join(dir, "config.json"))
-	os.MkdirAll(filepath.Join(dir, "real"), 0o755)
-	os.WriteFile(filepath.Join(dir, "real", ".hidden"), []byte("nested secret"), 0o644)
-	os.Symlink("real", filepath.Join(dir, "alias"))
+	writeFile(t, outside, "outside secret")
+	writeFile(t, filepath.Join(dir, "index.html"), "<p>custom dashboard</p>")
+	writeFile(t, filepath.Join(dir, ".env"), "TOKEN=dotfile secret")
+	writeFile(t, filepath.Join(dir, ".git", "config"), "git secret")
+	writeFile(t, filepath.Join(dir, "real", ".hidden"), "nested secret")
+	symlink(t, outside, filepath.Join(dir, "linked.txt"))
+	symlink(t, ".env", filepath.Join(dir, "config.json"))
+	symlink(t, "real", filepath.Join(dir, "alias"))
 
 	ti := newInstanceWith(t, map[string]string{"POSTVIEW_DASHBOARD_DIR": dir})
 	c := ti.client(false)
@@ -84,5 +77,22 @@ func TestCustomDashboardNeedsIndex(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "index.html") {
 		t.Errorf("error should name index.html: %v", err)
+	}
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func symlink(t *testing.T, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
 	}
 }
