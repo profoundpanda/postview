@@ -13,7 +13,7 @@ cover.
   are JSON with `Cache-Control: no-store`. Routes that return nothing answer `204 No Content` with an empty body.
 - **Body limits:** each route caps its JSON body (noted per route). A larger body is `413 too_large`; a body that
   isn't valid JSON is `400 invalid` with the message `request body must be valid JSON`.
-- **Unknown routes:** any path under `/api/` that doesn't match a route below, including a known path called with
+- **Unknown routes:** `/api`, and any path under `/api/` that doesn't match a route below, including a known path called with
   the wrong method, returns `404` with `{"error":"not_found","message":"no such API route: <METHOD> <path>"}`.
 - **Custom dashboards:** set `POSTVIEW_DASHBOARD_DIR` to a directory containing `index.html`. The server serves
   files from it and returns `index.html` for every other non-API path, so client-side routes such as `/a/{slug}`

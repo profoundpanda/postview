@@ -28,8 +28,10 @@ func TestCustomDashboardServesEveryPage(t *testing.T) {
 	if _, body := ti.do(c, "GET", ti.base+"/assets/app.js", "", nil); body != "console.log(1)" {
 		t.Errorf("asset not served from the custom dashboard: %q", body)
 	}
-	if resp, body := ti.do(c, "GET", ti.base+"/api/v1/nope", "", nil); resp.StatusCode != 404 || strings.Contains(body, "custom dashboard") {
-		t.Errorf("unknown API paths should be a JSON 404, got %d %q", resp.StatusCode, body)
+	for _, path := range []string{"/api", "/api/", "/api/v1/nope"} {
+		if resp, body := ti.do(c, "GET", ti.base+path, "", nil); resp.StatusCode != 404 || !strings.Contains(body, "not_found") {
+			t.Errorf("%s should be a JSON 404, got %d %q", path, resp.StatusCode, body)
+		}
 	}
 	if resp, body := ti.do(c, "DELETE", ti.base+"/api/v1/session", "", nil); resp.StatusCode != 404 || !strings.Contains(body, "not_found") {
 		t.Errorf("a known path with the wrong method should be a JSON 404, got %d %q", resp.StatusCode, body)
@@ -50,10 +52,14 @@ func TestCustomDashboardHidesDotfilesAndEscapes(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "linked.txt")); err != nil {
 		t.Fatal(err)
 	}
+	os.Symlink(".env", filepath.Join(dir, "config.json"))
+	os.MkdirAll(filepath.Join(dir, "real"), 0o755)
+	os.WriteFile(filepath.Join(dir, "real", ".hidden"), []byte("nested secret"), 0o644)
+	os.Symlink("real", filepath.Join(dir, "alias"))
 
 	ti := newInstanceWith(t, map[string]string{"POSTVIEW_DASHBOARD_DIR": dir})
 	c := ti.client(false)
-	for _, path := range []string{"/.env", "/.git/config", "/linked.txt", "/%2e%2e/secret.txt"} {
+	for _, path := range []string{"/.env", "/.git/config", "/linked.txt", "/%2e%2e/secret.txt", "/config.json", "/alias/.hidden", "/real/.hidden"} {
 		if _, body := ti.do(c, "GET", ti.base+path, "", nil); strings.Contains(body, "secret") {
 			t.Errorf("%s leaked %q", path, body)
 		}

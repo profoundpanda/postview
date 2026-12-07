@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/profoundpanda/postview/internal/auth"
 	"github.com/profoundpanda/postview/internal/domain"
@@ -146,8 +147,12 @@ func (a *API) contentSlug(u *url.URL) (string, bool) {
 }
 
 // safeNext keeps post-login redirects on this origin.
+// safeNext keeps sign-in redirects on this site. Browsers drop tabs and newlines
+// from URLs and read a backslash as a slash, so "/\t/evil.com" or "/\\evil.com" would
+// become "//evil.com"; anything with whitespace, control characters or a backslash is refused.
 func safeNext(next string) string {
-	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") || strings.Contains(next, "\\") {
+	if !strings.HasPrefix(next, "/") || strings.HasPrefix(next, "//") ||
+		strings.ContainsFunc(next, func(r rune) bool { return r == '\\' || unicode.IsSpace(r) || unicode.IsControl(r) }) {
 		return "/"
 	}
 	return next

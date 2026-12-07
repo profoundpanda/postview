@@ -3,9 +3,15 @@ import { CenteredPage } from '../components/Layout'
 import { Card, ErrorBanner, LinkButton } from '../components/ui'
 import { useSession } from '../context/session'
 
-// Only same-site paths, matching the server's rule, so a link can't send a signed-in person elsewhere.
+// Only same-site paths, so a link can't send a signed-in person elsewhere. Parsing the
+// way the browser will catches tricks a string check misses, such as /<tab>/evil.com.
 function safeNext(next: string | null) {
-  return next?.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/'
+  try {
+    const url = new URL(next || '/', window.location.origin)
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '/'
+  } catch {
+    return '/'
+  }
 }
 
 export function LoginPage() {

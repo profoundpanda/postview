@@ -24,8 +24,16 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const show = (html) => (page.innerHTML = html)
 const fail = (e) => show(`<p class="error">${esc(e.message || e)}</p>`)
 // Only same-site paths: anything else would let a link send a signed-in person to
-// another site, or run a javascript: URL on this one. Matches the server's rule.
-const safeNext = (next) => (next && next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : '/')
+// another site, or run a javascript: URL on this one. Parsing the way the browser will
+// catches tricks a string check misses, such as /<tab>/evil.com becoming //evil.com.
+function safeNext(next) {
+  try {
+    const url = new URL(next || '/', location.origin)
+    return url.origin === location.origin ? url.pathname + url.search + url.hash : '/'
+  } catch {
+    return '/'
+  }
+}
 const goToLogin = () => location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`)
 
 async function sha256(file) {
@@ -89,6 +97,10 @@ function cliLogin(session) {
 
 async function uploadLink(id) {
   const link = await api('GET', `/upload-links/${encodeURIComponent(id)}`)
+  if (link.result) {
+    const a = link.result.artifact
+    return show(`<h1>Already uploaded</h1><p>This link has been used. <a href="/a/${esc(a.slug)}">Open ${esc(a.title)}</a></p>`)
+  }
   show(`<h1>${esc(link.options.title || 'Upload files')}</h1><p>Your assistant asked you to upload files here.</p>
     <p><input type="file" multiple /></p><button class="primary">Publish</button>`)
   page.querySelector('button').onclick = async () => {

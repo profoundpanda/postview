@@ -13,7 +13,7 @@ POSTVIEW_DASHBOARD_DIR=/srv/my-dashboard postview serve
 - The folder must contain `index.html`. Postview refuses to start without it.
 - Files are served by path: `/app.js` is `<dir>/app.js`. Files under `assets/` get a one-year immutable cache header, so put fingerprinted builds there.
 - **Any other path gets `index.html`.** Your dashboard reads `location.pathname` and routes in the browser, like any single-page app.
-- These paths belong to the server, so don't use them for pages: `/api/`, `/auth/`, `/oauth/authorize`, `/oauth/register`, `/oauth/token`, `/.well-known/`, `/mcp`, `/skill/`, `/healthz`, `/readyz`. An unknown path under `/api/` gets a JSON 404, never `index.html`.
+- These paths belong to the server, so don't use them for pages: `/api/`, `/auth/`, `/oauth/authorize`, `/oauth/register`, `/oauth/token`, `/.well-known/`, `/mcp`, `/skill/`, `/healthz`, `/readyz`. `/api` and any unknown path under `/api/` get a JSON 404, never `index.html`.
 - In Docker, mount the folder and set the variable:
   ```yaml
   volumes:
@@ -22,7 +22,7 @@ POSTVIEW_DASHBOARD_DIR=/srv/my-dashboard postview serve
     POSTVIEW_DASHBOARD_DIR: /dashboard
   ```
 - Postview reads the folder on each request, so you can deploy a new build, or swap the folder, without restarting.
-- **Everything in the folder is public**, served to anyone who can reach the server, signed in or not. Put only the build there. Postview never serves hidden files or folders (any path segment starting with `.`, such as `.env` or `.git/`), or symlinks that lead outside the folder.
+- **Everything in the folder is public**, served to anyone who can reach the server, signed in or not. Put only the build there. Postview never serves hidden files or folders (any path segment starting with `.`, such as `.env` or `.git/`), and doesn't follow symlinks, so copy files in rather than linking them.
 
 [`examples/dashboard/`](../examples/dashboard) is a working dashboard in about 130 lines of plain JavaScript with no build step. It covers every required page below. Start from it, or from the built-in dashboard in [`web/`](../web).
 

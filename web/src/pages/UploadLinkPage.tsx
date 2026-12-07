@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { DropZone } from '../components/DropZone'
 import { Button, Card, ErrorBanner, PageHeader, Spinner } from '../components/ui'
 import { api } from '../lib/api'
@@ -8,10 +8,11 @@ import { useSession } from '../context/session'
 import type { LocalFile } from '../lib/upload'
 import type { AccessLevel, PublishResult } from '../lib/types'
 
-interface Link {
+interface UploadLink {
   id: string
   options: { title?: string; artifact?: string; mode?: string; access?: AccessLevel }
   expiresAt: string
+  result?: PublishResult
 }
 
 async function sha256(file: File) {
@@ -23,13 +24,13 @@ export function UploadLinkPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const { session } = useSession()
-  const [link, setLink] = useState<Link | null>(null)
+  const [link, setLink] = useState<UploadLink | null>(null)
   const [files, setFiles] = useState<LocalFile[]>([])
   const [error, setError] = useState<unknown>(null)
   const [progress, setProgress] = useState('')
 
   useEffect(() => {
-    api.get<Link>(`/api/v1/upload-links/${id}`).then(setLink).catch(setError)
+    api.get<UploadLink>(`/api/v1/upload-links/${id}`).then(setLink).catch(setError)
   }, [id])
 
   async function publish() {
@@ -50,6 +51,19 @@ export function UploadLinkPage() {
 
   if (!link) return error ? <ErrorBanner error={error} /> : <Spinner />
   const o = link.options
+  if (link.result) {
+    const a = link.result.artifact
+    return (
+      <div className="mx-auto max-w-xl">
+        <PageHeader title="Already uploaded" description="This link has been used." />
+        <Card className="p-5">
+          <Link to={`/a/${a.slug}`} className="text-sm font-medium text-accent hover:underline">
+            Open {a.title}
+          </Link>
+        </Card>
+      </div>
+    )
+  }
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader

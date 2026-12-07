@@ -206,9 +206,11 @@ func (a *App) init(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+	unknownAPI := func(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, domain.NewError(domain.ErrNotFound, "no such API route: "+r.Method+" "+r.URL.Path))
-	})
+	}
+	mux.HandleFunc("/api", unknownAPI)
+	mux.HandleFunc("/api/", unknownAPI)
 	mux.Handle("/", server.SPA(dashboard))
 
 	a.handler = server.New(a.cfg, mux, contentServer, a.ready)
@@ -350,18 +352,34 @@ func (a *App) dashboard() (fs.FS, error) {
 }
 
 // dashboardDir serves a custom dashboard to anyone, signed in or not, so it hides
-// dotfiles such as .env or .git and refuses symlinks that lead outside the folder.
-// It opens the folder by path on every request, so replacing it needs no restart.
+// dotfiles such as .env or .git and follows no symlinks: a link could point at a
+// dotfile, or outside the folder. It opens the folder by path on every request, so
+// replacing it needs no restart.
 type dashboardDir string
 
 func (d dashboardDir) Open(name string) (fs.File, error) {
 	if !fs.ValidPath(name) {
 		return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrInvalid}
 	}
-	for _, part := range strings.Split(name, "/") {
-		if part != "." && strings.HasPrefix(part, ".") {
-			return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+	root, err := os.OpenRoot(string(d))
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	if name != "." {
+		parts := strings.Split(name, "/")
+		for i, part := range parts {
+			if strings.HasPrefix(part, ".") {
+				return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+			}
+			info, err := root.Lstat(strings.Join(parts[:i+1], "/"))
+			if err != nil {
+				return nil, err
+			}
+			if info.Mode()&fs.ModeSymlink != 0 {
+				return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
+			}
 		}
 	}
-	return os.OpenInRoot(string(d), name)
+	return root.Open(name)
 }
