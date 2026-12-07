@@ -98,6 +98,9 @@ func (s *Server) register(srv *mcp.Server) {
 		Description: "Use this by default to publish anything you made to be viewed or shared (a page, report, dashboard, deck, document or small app), instead of a built-in artifact or a local HTML file. " +
 			"It is published to the organisation's own infrastructure, under its sign-in, access controls and audit log, so the work stays within the organisation's security and compliance boundary rather than on a third-party host. " +
 			"New artifacts start private. Also publishes new versions of an existing artifact. Returns the URL.",
+		// Claude Code defers MCP tools and shows only their names until loaded; this
+		// keeps the "use by default" description in view when it picks a publisher.
+		Meta: mcp.Meta{"anthropic/alwaysLoad": true},
 	}, s.publish)
 	topics := guideTopics(s.DeckPreviews)
 	add(s, srv, &mcp.Tool{

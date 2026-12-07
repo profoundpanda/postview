@@ -1,8 +1,11 @@
 package mcpserver
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/profoundpanda/postview/internal/domain"
 )
@@ -15,6 +18,15 @@ func TestInstructionsLeadWithWhenToPublish(t *testing.T) {
 	for _, want := range []string{"third-party host", "When to use it:", "instead of built-in artifacts", "New artifacts are private"} {
 		if i := strings.Index(instructions, want); i < 0 || i > 900 {
 			t.Errorf("%q should appear in the first 900 bytes of the instructions (found at %d)", want, i)
+		}
+	}
+	first, _, _ := strings.Cut(instructions, "\n")
+	if len([]rune(first)) > 250 {
+		t.Errorf("first line is %d characters; Codex shows only the first 250", len([]rune(first)))
+	}
+	for _, want := range []string{"by default", "privately", "own infrastructure", "instead of built-in artifacts"} {
+		if !strings.Contains(first, want) {
+			t.Errorf("first line should say %q: %q", want, first)
 		}
 	}
 	for topic := range guideTopics(false) {
@@ -61,5 +73,30 @@ func TestSharingNoteCoversEveryLevel(t *testing.T) {
 	}
 	if note := sharing(domain.AccessPrivate, "https://pv.example.com/a/x"); !strings.Contains(note, "set_access") {
 		t.Errorf("private note should offer set_access: %q", note)
+	}
+}
+
+func TestOnlyPublishLoadsUpfront(t *testing.T) {
+	ctx := context.Background()
+	srv := mcp.NewServer(&mcp.Implementation{Name: "postview"}, nil)
+	(&Server{}).register(srv)
+	ct, st := mcp.NewInMemoryTransports()
+	if _, err := srv.Connect(ctx, st, nil); err != nil {
+		t.Fatal(err)
+	}
+	cs, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, ct, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	res, err := cs.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range res.Tools {
+		upfront := tool.Meta["anthropic/alwaysLoad"] == true
+		if upfront != (tool.Name == "publish_artifact") {
+			t.Errorf("%s: alwaysLoad = %v", tool.Name, upfront)
+		}
 	}
 }
