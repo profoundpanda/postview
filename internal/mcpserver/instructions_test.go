@@ -21,8 +21,9 @@ func TestInstructionsLeadWithWhenToPublish(t *testing.T) {
 		}
 	}
 	first, _, _ := strings.Cut(instructions, "\n")
-	if len([]rune(first)) > 250 {
-		t.Errorf("first line is %d characters; Codex shows only the first 250", len([]rune(first)))
+	longest, _, _ := strings.Cut(instructionsFor(strings.Repeat("x", 30)), "\n")
+	if len([]rune(longest)) > 250 {
+		t.Errorf("with a 30-character name the first line is %d characters; Codex shows only the first 250", len([]rune(longest)))
 	}
 	for _, want := range []string{"by default", "privately", "own infrastructure", "instead of built-in artifacts"} {
 		if !strings.Contains(first, want) {
@@ -98,5 +99,15 @@ func TestOnlyPublishLoadsUpfront(t *testing.T) {
 		if upfront != (tool.Name == "publish_artifact") {
 			t.Errorf("%s: alwaysLoad = %v", tool.Name, upfront)
 		}
+	}
+}
+
+func TestInstructionsUseInstanceName(t *testing.T) {
+	got := instructionsFor("Artifact Hub")
+	if !strings.HasPrefix(got, "Use Artifact Hub by default") || strings.Contains(got, "Postview") {
+		t.Errorf("instructions should name the instance throughout: %.80q", got)
+	}
+	if !strings.Contains(guideTopics(false)["data"], "from 'postview'") {
+		t.Error("the React import must stay 'postview'")
 	}
 }

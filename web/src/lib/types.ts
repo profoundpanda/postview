@@ -25,12 +25,15 @@ export interface Provider {
 }
 
 export interface SessionView {
+  appName: string
+  appSlug: string
   user: User | null
   providers: Provider[]
   setupNeeded: boolean
   signInDomains?: string[]
   contentDomain: string
   baseUrl: string
+  defaultAccess: AccessLevel
 }
 
 export interface Check {

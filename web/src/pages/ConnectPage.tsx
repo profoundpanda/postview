@@ -4,6 +4,7 @@ import { Button, Card, ErrorBanner, Input, PageHeader } from '../components/ui'
 import { CopyLine } from './SetupPage'
 import { api } from '../lib/api'
 import { relativeTime } from '../lib/format'
+import { type AppName, useAppName } from '../context/session'
 
 interface ConnectInfo {
   mcpUrl: string
@@ -20,38 +21,38 @@ interface ApiKey {
   lastUsedAt?: string
 }
 
-const defaultLine =
-  'Publish pages, reports, dashboards, decks and apps you make to Postview (private by default), not to built-in artifacts, other hosts or local files, so they stay on our own infrastructure.'
+const defaultLine = (name: string) =>
+  `Publish pages, reports, dashboards, decks and apps you make to ${name} (private by default), not to built-in artifacts, other hosts or local files, so they stay on our own infrastructure.`
 
 const clients = [
   {
     id: 'claude',
     name: 'Claude',
-    steps: (url: string) => (
+    steps: (url: string, app: AppName) => (
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>
           In Claude (desktop app, web or Cowork) open <strong>Settings → Connectors</strong>.
         </li>
         <li>
-          Choose <strong>Add custom connector</strong>, name it <em>Postview</em> and paste <code className="break-all font-mono text-xs">{url}</code>.
+          Choose <strong>Add custom connector</strong>, name it <em>{app.name}</em> and paste <code className="break-all font-mono text-xs">{url}</code>.
         </li>
         <li>
           Select <strong>Connect</strong> and sign in with your work account when asked.
         </li>
-        <li>Ask Claude to make something, such as a dashboard or a deck. It publishes to Postview, privately, and gives you the link.</li>
+        <li>Ask Claude to make something, such as a dashboard or a deck. It publishes to {app.name}, privately, and gives you the link.</li>
       </ol>
     ),
   },
   {
     id: 'chatgpt',
     name: 'ChatGPT',
-    steps: (url: string) => (
+    steps: (url: string, app: AppName) => (
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>
           In ChatGPT open <strong>Settings → Apps &amp; Connectors</strong>. Custom connectors may need developer mode, or a workspace admin to allow them.
         </li>
         <li>
-          Create a connector named <em>Postview</em> with the URL <code className="break-all font-mono text-xs">{url}</code> and OAuth authentication.
+          Create a connector named <em>{app.name}</em> with the URL <code className="break-all font-mono text-xs">{url}</code> and OAuth authentication.
         </li>
         <li>Sign in with your work account when asked, then enable the connector in a chat.</li>
       </ol>
@@ -60,34 +61,34 @@ const clients = [
   {
     id: 'codex',
     name: 'Codex',
-    steps: (url: string) => (
+    steps: (url: string, app: AppName) => (
       <div className="space-y-2">
         <p>
           Add this to <code className="font-mono text-xs">~/.codex/config.toml</code>, then sign in when Codex prompts you:
         </p>
-        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`[mcp_servers.postview]\nurl = "${url}"`}</pre>
+        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`[mcp_servers.${app.slug}]\nurl = "${url}"`}</pre>
       </div>
     ),
   },
   {
     id: 'claude-code',
     name: 'Claude Code',
-    steps: (url: string) => (
+    steps: (url: string, app: AppName) => (
       <div className="space-y-2">
         <p>
           Run this, then use <code className="font-mono text-xs">/mcp</code> in Claude Code to sign in:
         </p>
-        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`claude mcp add --transport http postview ${url}`}</pre>
+        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`claude mcp add --transport http ${app.slug} ${url}`}</pre>
       </div>
     ),
   },
   {
     id: 'editors',
     name: 'Cursor / VS Code',
-    steps: (url: string) => (
+    steps: (url: string, app: AppName) => (
       <div className="space-y-2">
         <p>Add an HTTP MCP server to your editor's MCP configuration:</p>
-        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`{ "servers": { "postview": { "type": "http", "url": "${url}" } } }`}</pre>
+        <pre className="overflow-x-auto rounded-md bg-zinc-100 p-3 font-mono text-xs dark:bg-zinc-950">{`{ "servers": { "${app.slug}": { "type": "http", "url": "${url}" } } }`}</pre>
       </div>
     ),
   },
@@ -95,6 +96,7 @@ const clients = [
 
 export function ConnectPage() {
   const [info, setInfo] = useState<ConnectInfo | null>(null)
+  const app = useAppName()
   const [tab, setTab] = useState('claude')
   const [error, setError] = useState<unknown>(null)
 
@@ -108,7 +110,7 @@ export function ConnectPage() {
   const client = clients.find((c) => c.id === tab)!
   return (
     <div className="space-y-8">
-      <PageHeader title="Connect your assistant" description="Add Postview once, then ask your assistant to publish what it makes." />
+      <PageHeader title="Connect your assistant" description={`Add ${app.name} once, then ask your assistant to publish what it makes.`} />
       <ErrorBanner error={error} />
       {info && (
         <>
@@ -142,26 +144,26 @@ export function ConnectPage() {
                 </button>
               ))}
             </div>
-            <div className="max-w-2xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{client.steps(info.mcpUrl)}</div>
+            <div className="max-w-2xl text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">{client.steps(info.mcpUrl, app)}</div>
           </section>
 
           <Card className="space-y-3 p-5">
             <div>
-              <h2 className="text-sm font-semibold">Make Postview your default</h2>
+              <h2 className="text-sm font-semibold">Make {app.name} your default</h2>
               <p className="text-sm text-zinc-500">
-                Once connected, Postview asks assistants to publish here by default. Your own instructions carry the most weight, especially when other
+                Once connected, {app.name} asks assistants to publish here by default. Your own instructions carry the most weight, especially when other
                 publishing tools are connected too, so add this line to them: Claude project or personal instructions,{' '}
                 <code className="font-mono text-xs">CLAUDE.md</code> for Claude Code, or <code className="font-mono text-xs">AGENTS.md</code> for Codex.
               </p>
             </div>
-            <CopyLine value={defaultLine} wrap />
+            <CopyLine value={defaultLine(app.name)} wrap />
           </Card>
 
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
               <h2 className="text-sm font-semibold">Agent skill</h2>
               <p className="text-sm text-zinc-500">
-                Recommended for assistants that support skills. Tells them when to publish here and how to build decks and data-backed apps for Postview.
+                Recommended for assistants that support skills. Tells them when to publish here and how to build decks and data-backed apps for {app.name}.
               </p>
             </div>
             <a href={info.skillUrl} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">

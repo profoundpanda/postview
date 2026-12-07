@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
-import { useSession } from '../context/session'
+import { useAppName, useSession } from '../context/session'
 import { Avatar } from './ui'
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -8,6 +8,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { session, signOut } = useSession()
+  const app = useAppName()
   const user = session?.user
   return (
     <div className="min-h-screen">
@@ -15,7 +16,7 @@ export function Layout() {
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-2.5 sm:px-6">
           <NavLink to="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <span className="inline-block h-5 w-5 rounded bg-accent" aria-hidden />
-            Postview
+            {app.name}
           </NavLink>
           <nav className="flex flex-1 items-center gap-1 overflow-x-auto">
             <NavLink to="/" end className={linkClass}>
@@ -58,12 +59,13 @@ export function Layout() {
 }
 
 export function CenteredPage({ children }: { children: React.ReactNode }) {
+  const app = useAppName()
   return (
     <div className="flex min-h-screen items-start justify-center px-4 pt-[12vh]">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-2 font-semibold tracking-tight">
           <span className="inline-block h-5 w-5 rounded bg-accent" aria-hidden />
-          Postview
+          {app.name}
         </div>
         {children}
       </div>

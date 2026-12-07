@@ -4,6 +4,7 @@ import { DropZone } from './DropZone'
 import { TagPicker } from './Tags'
 import { Button, ErrorBanner, Field, Input, Modal, Textarea } from './ui'
 import { useTags } from '../lib/tags'
+import { useSession } from '../context/session'
 import { publishFiles, type LocalFile } from '../lib/upload'
 import type { AccessLevel, Artifact, PublishResult } from '../lib/types'
 
@@ -14,7 +15,8 @@ export function PublishDialog({ artifact, onClose, onPublished }: { artifact?: A
   const [description, setDescription] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const { tags: available, create: createTag } = useTags()
-  const [level, setLevel] = useState<AccessLevel>('internal_view')
+  const { session } = useSession()
+  const [level, setLevel] = useState<AccessLevel>(session?.defaultAccess ?? 'private')
   const [password, setPassword] = useState('')
   const [mode, setMode] = useState<'new' | 'overwrite'>('new')
   const [message, setMessage] = useState('')

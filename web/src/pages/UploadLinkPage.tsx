@@ -4,6 +4,7 @@ import { DropZone } from '../components/DropZone'
 import { Button, Card, ErrorBanner, PageHeader, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { accessLabel } from '../lib/access'
+import { useSession } from '../context/session'
 import type { LocalFile } from '../lib/upload'
 import type { AccessLevel, PublishResult } from '../lib/types'
 
@@ -21,6 +22,7 @@ async function sha256(file: File) {
 export function UploadLinkPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  const { session } = useSession()
   const [link, setLink] = useState<Link | null>(null)
   const [files, setFiles] = useState<LocalFile[]>([])
   const [error, setError] = useState<unknown>(null)
@@ -60,7 +62,7 @@ export function UploadLinkPage() {
         <p className="text-sm text-zinc-500">
           {o.artifact
             ? `Updates ${o.artifact} (${o.mode === 'overwrite' ? 'replacing the current version' : 'as a new version'}).`
-            : `Access: ${accessLabel(o.access ?? 'internal_view')}.`}
+            : `Access: ${accessLabel(o.access ?? session?.defaultAccess ?? 'private')}.`}
         </p>
         <Button className="w-full" onClick={publish} disabled={!files.length || !!progress}>
           {progress || 'Publish'}

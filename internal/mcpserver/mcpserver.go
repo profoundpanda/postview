@@ -11,6 +11,7 @@ import (
 
 	"github.com/profoundpanda/postview/internal/access"
 	pvauth "github.com/profoundpanda/postview/internal/auth"
+	"github.com/profoundpanda/postview/internal/config"
 	"github.com/profoundpanda/postview/internal/domain"
 	"github.com/profoundpanda/postview/internal/service"
 	"github.com/profoundpanda/postview/internal/version"
@@ -26,6 +27,8 @@ type Deps struct {
 	DashboardURL        func(path string) string
 	Activity            *service.Activity
 	DeckPreviews        bool
+	// Name is the instance's display name, used in the server title, instructions and tool descriptions.
+	Name string
 }
 
 // DataReader lets owners inspect an artifact's live data while debugging.
@@ -37,9 +40,16 @@ type Server struct{ Deps }
 
 func New(d Deps) *Server { return &Server{Deps: d} }
 
+func (s *Server) name() string {
+	if s.Name == "" {
+		return config.DefaultName
+	}
+	return s.Name
+}
+
 // Handler serves the streamable HTTP MCP endpoint behind bearer authentication.
 func (s *Server) Handler() http.Handler {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "postview", Title: "Postview", Version: version.Version}, &mcp.ServerOptions{Instructions: instructions})
+	srv := mcp.NewServer(&mcp.Implementation{Name: config.Slugify(s.name()), Title: s.name(), Version: version.Version}, &mcp.ServerOptions{Instructions: instructionsFor(s.name())})
 	s.register(srv)
 	h := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return srv }, &mcp.StreamableHTTPOptions{
 		Stateless:           true,
