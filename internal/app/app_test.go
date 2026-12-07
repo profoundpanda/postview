@@ -25,15 +25,21 @@ type testInstance struct {
 }
 
 func newInstance(t *testing.T) *testInstance {
+	return newInstanceWith(t, nil)
+}
+
+func newInstanceWith(t *testing.T, extra map[string]string) *testInstance {
 	t.Helper()
-	cfg, err := config.Load(func(k string) string {
-		return map[string]string{
-			"POSTVIEW_BASE_URL":         "http://localhost:4000",
-			"POSTVIEW_DATA_DIR":         t.TempDir(),
-			"POSTVIEW_DEV_LOGIN":        "true",
-			"POSTVIEW_OFFICE_CONVERTER": "off",
-		}[k]
-	})
+	env := map[string]string{
+		"POSTVIEW_BASE_URL":         "http://localhost:4000",
+		"POSTVIEW_DATA_DIR":         t.TempDir(),
+		"POSTVIEW_DEV_LOGIN":        "true",
+		"POSTVIEW_OFFICE_CONVERTER": "off",
+	}
+	for k, v := range extra {
+		env[k] = v
+	}
+	cfg, err := config.Load(func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +109,7 @@ func TestEndToEnd(t *testing.T) {
 	ti.signIn(browser, "ada@acme.com", true)
 	jsonHeaders := map[string]string{"Content-Type": "application/json", "Origin": ti.base}
 
-	_, body := ti.do(browser, "POST", ti.base+"/_api/keys", `{"label":"test"}`, jsonHeaders)
+	_, body := ti.do(browser, "POST", ti.base+"/api/v1/keys", `{"label":"test"}`, jsonHeaders)
 	var key struct{ Key string }
 	json.Unmarshal([]byte(body), &key)
 	if !strings.HasPrefix(key.Key, "pvk_") {
@@ -143,14 +149,14 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("snapshot: %s", body)
 	}
 
-	ti.do(browser, "POST", ti.base+"/_api/invites", `{"email":"bob@acme.com"}`, jsonHeaders)
+	ti.do(browser, "POST", ti.base+"/api/v1/invites", `{"email":"bob@acme.com"}`, jsonHeaders)
 	bob := ti.client(true)
 	ti.signIn(bob, "bob@acme.com", false)
-	resp, _ = ti.do(bob, "PATCH", ti.base+"/_api/artifacts/board-poll", `{"access":"public"}`, jsonHeaders)
+	resp, _ = ti.do(bob, "PATCH", ti.base+"/api/v1/artifacts/board-poll", `{"access":"public"}`, jsonHeaders)
 	if resp.StatusCode != http.StatusForbidden {
 		t.Fatalf("members must not change access of others' artifacts, got %d", resp.StatusCode)
 	}
-	resp, _ = ti.do(browser, "PATCH", ti.base+"/_api/artifacts/board-poll", `{"access":"public"}`, jsonHeaders)
+	resp, _ = ti.do(browser, "PATCH", ti.base+"/api/v1/artifacts/board-poll", `{"access":"public"}`, jsonHeaders)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("owner should change access, got %d", resp.StatusCode)
 	}

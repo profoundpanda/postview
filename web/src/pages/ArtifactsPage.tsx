@@ -39,7 +39,7 @@ export function ArtifactsPage() {
   useEffect(() => {
     setArtifacts(null)
     api
-      .get<{ artifacts: Artifact[] }>(`/_api/artifacts${archived ? '?trash=1' : ''}`)
+      .get<{ artifacts: Artifact[] }>(`/api/v1/artifacts${archived ? '?trash=1' : ''}`)
       .then((r) => setArtifacts(r.artifacts))
       .catch(setError)
   }, [archived])

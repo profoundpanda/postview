@@ -6,12 +6,12 @@ export function useTags(): { tags: Tag[] | null; create: (name: string) => Promi
   const [tags, setTags] = useState<Tag[] | null>(null)
   useEffect(() => {
     api
-      .get<{ tags: Tag[] }>('/_api/tags')
+      .get<{ tags: Tag[] }>('/api/v1/tags')
       .then((r) => setTags(r.tags))
       .catch(() => setTags([]))
   }, [])
   const create = useCallback(async (name: string) => {
-    const t = await api.post<Tag>('/_api/tags', { name })
+    const t = await api.post<Tag>('/api/v1/tags', { name })
     setTags((prev) => [...(prev ?? []), { ...t, artifacts: 0 }].sort((a, b) => a.name.localeCompare(b.name)))
     return t.name
   }, [])

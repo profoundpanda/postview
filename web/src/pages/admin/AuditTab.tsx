@@ -10,7 +10,7 @@ export function AuditTab() {
 
   async function load(before?: number) {
     try {
-      const res = await api.get<{ entries: AuditEntry[] }>(`/_api/audit?limit=100${before ? `&before=${before}` : ''}`)
+      const res = await api.get<{ entries: AuditEntry[] }>(`/api/v1/audit?limit=100${before ? `&before=${before}` : ''}`)
       setEntries((prev) => (before && prev ? [...prev, ...res.entries] : res.entries))
       setHasMore(res.entries.length === 100)
     } catch (e) {

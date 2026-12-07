@@ -29,7 +29,7 @@ export function UploadLinkPage() {
   const [progress, setProgress] = useState('')
 
   useEffect(() => {
-    api.get<Link>(`/_api/upload-links/${id}`).then(setLink).catch(setError)
+    api.get<Link>(`/api/v1/upload-links/${id}`).then(setLink).catch(setError)
   }, [id])
 
   async function publish() {
@@ -37,10 +37,10 @@ export function UploadLinkPage() {
     try {
       setProgress('Uploading…')
       const hashed = await Promise.all(files.map(async (f) => ({ ...f, hash: await sha256(f.file) })))
-      const { missing } = await api.post<{ missing: string[] }>('/_api/artifacts/negotiate', { files: hashed })
-      for (const f of hashed.filter((f) => missing.includes(f.hash))) await api.put(`/_api/blobs/${f.hash}`, f.file)
+      const { missing } = await api.post<{ missing: string[] }>('/api/v1/artifacts/negotiate', { files: hashed })
+      for (const f of hashed.filter((f) => missing.includes(f.hash))) await api.put(`/api/v1/blobs/${f.hash}`, f.file)
       setProgress('Publishing…')
-      const res = await api.post<PublishResult>(`/_api/upload-links/${id}`, { files: hashed.map((f) => ({ path: f.path, hash: f.hash, size: f.file.size })) })
+      const res = await api.post<PublishResult>(`/api/v1/upload-links/${id}`, { files: hashed.map((f) => ({ path: f.path, hash: f.hash, size: f.file.size })) })
       navigate(`/a/${res.artifact.slug}`)
     } catch (e) {
       setError(e)

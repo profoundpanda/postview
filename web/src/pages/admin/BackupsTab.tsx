@@ -41,7 +41,7 @@ export function BackupsTab() {
 
   const loadStatus = useCallback(
     () =>
-      api.get<{ status: Status; snapshots?: string[]; targetError?: string }>('/_api/admin/backups').then((r) => {
+      api.get<{ status: Status; snapshots?: string[]; targetError?: string }>('/api/v1/admin/backups').then((r) => {
         setStatus(r.status)
         setSnapshots(r.snapshots ?? [])
         setTargetError(r.targetError ?? '')
@@ -51,7 +51,7 @@ export function BackupsTab() {
 
   useEffect(() => {
     api
-      .get<{ backup: Backup; s3KeysSet: boolean }>('/_api/admin/settings')
+      .get<{ backup: Backup; s3KeysSet: boolean }>('/api/v1/admin/settings')
       .then((s) => {
         setCfg(s.backup)
         setKeysSet(s.s3KeysSet)
@@ -73,7 +73,7 @@ export function BackupsTab() {
   async function save() {
     setError(null)
     try {
-      const r = await api.patch<{ backup: Backup; s3KeysSet: boolean }>('/_api/admin/settings', { backup: cfg })
+      const r = await api.patch<{ backup: Backup; s3KeysSet: boolean }>('/api/v1/admin/settings', { backup: cfg })
       setCfg(r.backup)
       setKeysSet(r.s3KeysSet)
       setSaved(true)
@@ -99,7 +99,7 @@ export function BackupsTab() {
                   : 'No backup has run yet.'}
             </p>
           </div>
-          <Button onClick={() => api.post('/_api/admin/backups').then(loadStatus).catch(setError)} disabled={status?.running}>
+          <Button onClick={() => api.post('/api/v1/admin/backups').then(loadStatus).catch(setError)} disabled={status?.running}>
             Back up now
           </Button>
         </div>

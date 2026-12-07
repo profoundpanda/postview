@@ -314,7 +314,7 @@ Settings live in `meta.db`, and changes take effect without a restart.
 ## 10. Architecture
 
 ```
-transports:  MCP (/mcp) · HTTP API (/_api) · Dashboard · Content server ({slug}.CONTENT_DOMAIN)
+transports:  MCP (/mcp) · HTTP API (/api/v1) · Dashboard · Content server ({slug}.CONTENT_DOMAIN)
                 │
 service layer ──┤── access.Can()          (the only place permissions are decided)
                 │

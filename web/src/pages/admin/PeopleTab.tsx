@@ -12,7 +12,7 @@ export function PeopleTab() {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('member')
 
-  const load = useCallback(() => api.get<{ users: User[]; invites: Invite[] }>('/_api/people').then(setPeople).catch(setError), [])
+  const load = useCallback(() => api.get<{ users: User[]; invites: Invite[] }>('/api/v1/people').then(setPeople).catch(setError), [])
   useEffect(() => {
     load()
   }, [load])
@@ -37,7 +37,7 @@ export function PeopleTab() {
           className="flex flex-wrap items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            run(() => api.post('/_api/invites', { email, role })).then(() => setEmail(''))
+            run(() => api.post('/api/v1/invites', { email, role })).then(() => setEmail(''))
           }}
         >
           <div className="min-w-56 flex-1">
@@ -64,7 +64,7 @@ export function PeopleTab() {
                 <span className="min-w-0 flex-1 truncate">{inv.email}</span>
                 <Badge>{inv.role}</Badge>
                 <span className="text-xs text-zinc-500">invited {relativeTime(inv.createdAt)}</span>
-                <Button variant="ghost" onClick={() => run(() => api.del(`/_api/invites/${encodeURIComponent(inv.email)}`))}>
+                <Button variant="ghost" onClick={() => run(() => api.del(`/api/v1/invites/${encodeURIComponent(inv.email)}`))}>
                   Revoke
                 </Button>
               </div>
@@ -88,13 +88,13 @@ export function PeopleTab() {
                 aria-label={`Role for ${u.email}`}
                 value={u.role}
                 className="w-32"
-                onChange={(e) => run(() => api.patch(`/_api/users/${u.id}`, { role: e.target.value }))}
+                onChange={(e) => run(() => api.patch(`/api/v1/users/${u.id}`, { role: e.target.value }))}
               >
                 <option value="member">Member</option>
                 <option value="admin">Admin</option>
               </Select>
               {u.id !== session?.user?.id && (
-                <Button variant="ghost" onClick={() => run(() => api.patch(`/_api/users/${u.id}`, { disabled: !u.disabledAt }))}>
+                <Button variant="ghost" onClick={() => run(() => api.patch(`/api/v1/users/${u.id}`, { disabled: !u.disabledAt }))}>
                   {u.disabledAt ? 'Enable' : 'Disable'}
                 </Button>
               )}

@@ -20,7 +20,7 @@ export function ConsentPage() {
 
   useEffect(() => {
     api
-      .get<ConsentInfo>(`/_api/oauth/consent${search}`)
+      .get<ConsentInfo>(`/api/v1/oauth/consent${search}`)
       .then((i) => (i.redirect ? window.location.assign(i.redirect) : setInfo(i)))
       .catch(setError)
   }, [search])
@@ -28,7 +28,7 @@ export function ConsentPage() {
   async function decide(approve: boolean) {
     setBusy(true)
     try {
-      const { redirect } = await api.post<{ redirect: string }>('/_api/oauth/consent', { query: search.slice(1), approve })
+      const { redirect } = await api.post<{ redirect: string }>('/api/v1/oauth/consent', { query: search.slice(1), approve })
       window.location.assign(redirect)
     } catch (e) {
       setError(e)

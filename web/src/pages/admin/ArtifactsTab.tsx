@@ -16,7 +16,7 @@ export function ArtifactsTab() {
 
   const load = useCallback(async () => {
     try {
-      const [a, p] = await Promise.all([api.get<{ artifacts: Row[] }>('/_api/admin/artifacts'), api.get<{ users: User[] }>('/_api/people')])
+      const [a, p] = await Promise.all([api.get<{ artifacts: Row[] }>('/api/v1/admin/artifacts'), api.get<{ users: User[] }>('/api/v1/people')])
       setRows(a.artifacts)
       setUsers(p.users)
     } catch (e) {
@@ -71,7 +71,7 @@ export function ArtifactsTab() {
                     aria-label={`Owner of ${r.title}`}
                     value={r.ownerId}
                     className="min-w-44"
-                    onChange={(e) => api.patch(`/_api/artifacts/${r.id}`, { ownerId: e.target.value }).then(load).catch(setError)}
+                    onChange={(e) => api.patch(`/api/v1/artifacts/${r.id}`, { ownerId: e.target.value }).then(load).catch(setError)}
                   >
                     {users.map((u) => (
                       <option key={u.id} value={u.id}>

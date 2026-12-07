@@ -20,7 +20,7 @@ export function DataPanel({ artifactId }: { artifactId: string }) {
   const load = useCallback(
     () =>
       api
-        .get<{ data: Stat[] }>(`/_api/artifacts/${artifactId}/data`)
+        .get<{ data: Stat[] }>(`/api/v1/artifacts/${artifactId}/data`)
         .then((r) => setStats(r.data))
         .catch(setError),
     [artifactId],
@@ -31,13 +31,13 @@ export function DataPanel({ artifactId }: { artifactId: string }) {
 
   async function show(name: string) {
     setOpen(open === name ? null : name)
-    if (open !== name) setDocs((await api.get<{ data: Doc[] }>(`/_api/artifacts/${artifactId}/data?collection=${encodeURIComponent(name)}&limit=500`)).data)
+    if (open !== name) setDocs((await api.get<{ data: Doc[] }>(`/api/v1/artifacts/${artifactId}/data?collection=${encodeURIComponent(name)}&limit=500`)).data)
   }
 
   async function exportAll() {
     const out: Record<string, Doc[]> = {}
     for (const s of stats ?? [])
-      out[s.name] = (await api.get<{ data: Doc[] }>(`/_api/artifacts/${artifactId}/data?collection=${encodeURIComponent(s.name)}&limit=500`)).data
+      out[s.name] = (await api.get<{ data: Doc[] }>(`/api/v1/artifacts/${artifactId}/data?collection=${encodeURIComponent(s.name)}&limit=500`)).data
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }))
     a.download = 'app-data.json'
@@ -60,7 +60,7 @@ export function DataPanel({ artifactId }: { artifactId: string }) {
             className="text-red-600"
             onClick={() => {
               if (window.confirm('Delete all of this app’s data? This cannot be undone.'))
-                api.del(`/_api/artifacts/${artifactId}/data`).then(load).catch(setError)
+                api.del(`/api/v1/artifacts/${artifactId}/data`).then(load).catch(setError)
             }}
           >
             Reset

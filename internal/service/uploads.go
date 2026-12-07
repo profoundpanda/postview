@@ -93,7 +93,7 @@ func (s *Uploads) Begin(p access.Principal, paths []string) (*UploadTicket, erro
 		if err != nil {
 			return nil, err
 		}
-		ticket.Files = append(ticket.Files, UploadSlot{Path: clean, PutURL: s.url("/_api/uploads/" + sig)})
+		ticket.Files = append(ticket.Files, UploadSlot{Path: clean, PutURL: s.url("/api/v1/uploads/" + sig)})
 	}
 	s.mu.Lock()
 	s.sessions[sess.id] = sess

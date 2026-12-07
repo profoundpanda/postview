@@ -101,7 +101,7 @@ export function ConnectPage() {
   const [error, setError] = useState<unknown>(null)
 
   useEffect(() => {
-    const load = () => api.get<ConnectInfo>('/_api/connect').then(setInfo).catch(setError)
+    const load = () => api.get<ConnectInfo>('/api/v1/connect').then(setInfo).catch(setError)
     load()
     const t = setInterval(load, 5000)
     return () => clearInterval(t)
@@ -186,7 +186,7 @@ function ApiKeys({ baseUrl }: { baseUrl: string }) {
   const load = useCallback(
     () =>
       api
-        .get<{ keys: ApiKey[] }>('/_api/keys')
+        .get<{ keys: ApiKey[] }>('/api/v1/keys')
         .then((r) => setKeys(r.keys))
         .catch(setError),
     [],
@@ -217,7 +217,7 @@ function ApiKeys({ baseUrl }: { baseUrl: string }) {
         onSubmit={(e) => {
           e.preventDefault()
           api
-            .post<{ key: string }>('/_api/keys', { label })
+            .post<{ key: string }>('/api/v1/keys', { label })
             .then((k) => {
               setCreated(k.key)
               setLabel('')
@@ -242,7 +242,7 @@ function ApiKeys({ baseUrl }: { baseUrl: string }) {
                 type="button"
                 className="rounded p-1 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                 aria-label="Revoke"
-                onClick={() => api.del(`/_api/keys/${k.id}`).then(load).catch(setError)}
+                onClick={() => api.del(`/api/v1/keys/${k.id}`).then(load).catch(setError)}
               >
                 <Trash2 size={15} />
               </button>

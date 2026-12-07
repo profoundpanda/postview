@@ -32,7 +32,7 @@ export function OverviewTab() {
   const [o, setO] = useState<Overview | null>(null)
   const [error, setError] = useState<unknown>(null)
   useEffect(() => {
-    api.get<Overview>('/_api/admin/overview').then(setO).catch(setError)
+    api.get<Overview>('/api/v1/admin/overview').then(setO).catch(setError)
   }, [])
   if (error) return <ErrorBanner error={error} />
   if (!o) return <Spinner />

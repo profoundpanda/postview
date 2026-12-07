@@ -92,7 +92,7 @@ func (c *Client) Me(ctx context.Context) (*User, error) {
 	var s struct {
 		User *User `json:"user"`
 	}
-	if err := c.json(ctx, http.MethodGet, "/_api/session", nil, &s); err != nil {
+	if err := c.json(ctx, http.MethodGet, "/api/v1/session", nil, &s); err != nil {
 		return nil, err
 	}
 	if s.User == nil {
@@ -108,7 +108,7 @@ func (c *Client) PollLogin(ctx context.Context, code string) (string, *User, err
 			APIKey string `json:"apiKey"`
 			User   *User  `json:"user"`
 		}
-		if err := c.json(ctx, http.MethodGet, "/_api/cli/poll?code="+code, nil, &res); err != nil {
+		if err := c.json(ctx, http.MethodGet, "/api/v1/cli/poll?code="+code, nil, &res); err != nil {
 			return "", nil, err
 		}
 		if res.APIKey != "" {
@@ -163,7 +163,7 @@ func (c *Client) Publish(ctx context.Context, files []bundler.FileEntry, opts Pu
 	var neg struct {
 		Missing []string `json:"missing"`
 	}
-	if err := c.json(ctx, http.MethodPost, "/_api/artifacts/negotiate", map[string]any{"files": refs}, &neg); err != nil {
+	if err := c.json(ctx, http.MethodPost, "/api/v1/artifacts/negotiate", map[string]any{"files": refs}, &neg); err != nil {
 		return nil, err
 	}
 	missing := map[string]bool{}
@@ -178,7 +178,7 @@ func (c *Client) Publish(ctx context.Context, files []bundler.FileEntry, opts Pu
 		PublishOptions
 		Files []fileRef `json:"files"`
 	}{opts, refs}
-	if err := c.json(ctx, http.MethodPost, "/_api/artifacts/publish", body, &res); err != nil {
+	if err := c.json(ctx, http.MethodPost, "/api/v1/artifacts/publish", body, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -226,7 +226,7 @@ func (c *Client) uploadFile(ctx context.Context, f bundler.FileEntry) error {
 		return err
 	}
 	defer fh.Close()
-	return c.do(ctx, http.MethodPut, "/_api/blobs/"+f.Hash, fh, "application/octet-stream", nil)
+	return c.do(ctx, http.MethodPut, "/api/v1/blobs/"+f.Hash, fh, "application/octet-stream", nil)
 }
 
 type Artifact struct {
@@ -240,7 +240,7 @@ type Artifact struct {
 }
 
 func (c *Client) List(ctx context.Context, mine bool, query string) ([]Artifact, error) {
-	path := "/_api/artifacts?q=" + url.QueryEscape(query)
+	path := "/api/v1/artifacts?q=" + url.QueryEscape(query)
 	if mine {
 		path += "&mine=1"
 	}

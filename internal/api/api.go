@@ -49,13 +49,17 @@ type route struct {
 }
 
 func (a *API) Register(mux *http.ServeMux) {
+	for _, r := range a.allRoutes() {
+		mux.HandleFunc(r.pattern, r.handler)
+	}
+}
+
+func (a *API) allRoutes() []route {
 	routes := append(a.routes(), a.artifactRoutes()...)
 	routes = append(routes, a.dataRoutes()...)
 	routes = append(routes, a.adminRoutes()...)
 	routes = append(routes, a.tagRoutes()...)
-	for _, r := range append(routes, a.agentRoutes()...) {
-		mux.HandleFunc(r.pattern, r.handler)
-	}
+	return append(routes, a.agentRoutes()...)
 }
 
 func (a *API) routes() []route {
@@ -65,15 +69,15 @@ func (a *API) routes() []route {
 		{"POST /auth/logout", a.logout},
 		{"GET /auth/handoff", a.handoff},
 
-		{"GET /_api/session", a.session},
-		{"GET /_api/setup", a.setupStatus},
-		{"POST /_api/setup", a.setupSave},
+		{"GET /api/v1/session", a.session},
+		{"GET /api/v1/setup", a.setupStatus},
+		{"POST /api/v1/setup", a.setupSave},
 
-		{"GET /_api/people", a.authed(a.listPeople)},
-		{"POST /_api/invites", a.authed(a.createInvite)},
-		{"DELETE /_api/invites/{email}", a.authed(a.revokeInvite)},
-		{"PATCH /_api/users/{id}", a.authed(a.updateUser)},
-		{"GET /_api/audit", a.authed(a.listAudit)},
+		{"GET /api/v1/people", a.authed(a.listPeople)},
+		{"POST /api/v1/invites", a.authed(a.createInvite)},
+		{"DELETE /api/v1/invites/{email}", a.authed(a.revokeInvite)},
+		{"PATCH /api/v1/users/{id}", a.authed(a.updateUser)},
+		{"GET /api/v1/audit", a.authed(a.listAudit)},
 	}
 }
 

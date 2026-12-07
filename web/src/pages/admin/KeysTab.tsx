@@ -19,7 +19,7 @@ export function KeysTab() {
   const [error, setError] = useState<unknown>(null)
   const load = useCallback(async () => {
     try {
-      const [k, p] = await Promise.all([api.get<{ keys: Key[] }>('/_api/keys?all=1'), api.get<{ users: User[] }>('/_api/people')])
+      const [k, p] = await Promise.all([api.get<{ keys: Key[] }>('/api/v1/keys?all=1'), api.get<{ users: User[] }>('/api/v1/people')])
       setKeys(k.keys)
       setUsers(Object.fromEntries(p.users.map((u) => [u.id, u])))
     } catch (e) {
@@ -43,7 +43,7 @@ export function KeysTab() {
           </div>
           <code className="font-mono text-xs text-zinc-500">{k.prefix}…</code>
           <span className="text-xs text-zinc-500">{k.lastUsedAt ? `used ${relativeTime(k.lastUsedAt)}` : 'never used'}</span>
-          <Button variant="ghost" onClick={() => api.del(`/_api/keys/${k.id}`).then(load).catch(setError)}>
+          <Button variant="ghost" onClick={() => api.del(`/api/v1/keys/${k.id}`).then(load).catch(setError)}>
             Revoke
           </Button>
         </div>

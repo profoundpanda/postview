@@ -45,18 +45,18 @@ func TestAPIKeysOnlyRefusesOAuthTokens(t *testing.T) {
 	b := NewBearer(st)
 	authn := b.APIKeysOnly()
 
-	r := httptest.NewRequest("GET", "/_api/keys", nil)
+	r := httptest.NewRequest("GET", "/api/v1/keys", nil)
 	if u, err := authn.Authenticate(r); u != nil || err != nil {
 		t.Fatalf("no token should be anonymous, got %v %v", u, err)
 	}
 
-	r = httptest.NewRequest("GET", "/_api/keys", nil)
+	r = httptest.NewRequest("GET", "/api/v1/keys", nil)
 	r.Header.Set("Authorization", "Bearer "+apiKey)
 	if u, err := authn.Authenticate(r); err != nil || u == nil || u.ID != "u1" {
 		t.Fatalf("API key should authenticate, got %v %v", u, err)
 	}
 
-	r = httptest.NewRequest("GET", "/_api/keys", nil)
+	r = httptest.NewRequest("GET", "/api/v1/keys", nil)
 	r.Header.Set("Authorization", "Bearer "+accessToken)
 	if u, err := authn.Authenticate(r); u != nil || !errors.Is(err, domain.ErrUnauthorized) {
 		t.Fatalf("OAuth access token must be refused outside /mcp, got %v %v", u, err)

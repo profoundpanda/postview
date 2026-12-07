@@ -13,18 +13,18 @@ func principal(r *http.Request) access.Principal { return access.For(userFrom(r)
 
 func (a *API) artifactRoutes() []route {
 	return []route{
-		{"GET /_api/artifacts", a.authed(a.listArtifacts)},
-		{"POST /_api/artifacts/negotiate", a.authed(a.negotiate)},
-		{"PUT /_api/blobs/{hash}", a.authed(a.uploadBlob)},
-		{"POST /_api/artifacts/publish", a.authed(a.publish)},
-		{"GET /_api/artifacts/{ref}", a.authed(a.getArtifact)},
-		{"PATCH /_api/artifacts/{ref}", a.authed(a.updateArtifact)},
-		{"DELETE /_api/artifacts/{ref}", a.authed(a.trashArtifact)},
-		{"POST /_api/artifacts/{ref}/untrash", a.authed(a.untrashArtifact)},
-		{"GET /_api/artifacts/{ref}/versions", a.authed(a.listVersions)},
-		{"GET /_api/artifacts/{ref}/password", a.authed(a.artifactPassword)},
-		{"POST /_api/artifacts/{ref}/restore", a.authed(a.restoreVersion)},
-		{"POST /_api/artifacts/{ref}/revisions/{rev}/restore", a.authed(a.restoreRevision)},
+		{"GET /api/v1/artifacts", a.authed(a.listArtifacts)},
+		{"POST /api/v1/artifacts/negotiate", a.authed(a.negotiate)},
+		{"PUT /api/v1/blobs/{hash}", a.authed(a.uploadBlob)},
+		{"POST /api/v1/artifacts/publish", a.authed(a.publish)},
+		{"GET /api/v1/artifacts/{ref}", a.authed(a.getArtifact)},
+		{"PATCH /api/v1/artifacts/{ref}", a.authed(a.updateArtifact)},
+		{"DELETE /api/v1/artifacts/{ref}", a.authed(a.trashArtifact)},
+		{"POST /api/v1/artifacts/{ref}/untrash", a.authed(a.untrashArtifact)},
+		{"GET /api/v1/artifacts/{ref}/versions", a.authed(a.listVersions)},
+		{"GET /api/v1/artifacts/{ref}/password", a.authed(a.artifactPassword)},
+		{"POST /api/v1/artifacts/{ref}/restore", a.authed(a.restoreVersion)},
+		{"POST /api/v1/artifacts/{ref}/revisions/{rev}/restore", a.authed(a.restoreRevision)},
 	}
 }
 
@@ -59,7 +59,7 @@ func (a *API) negotiate(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, r, err)
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"missing": missing, "uploadUrl": "/_api/blobs/{hash}", "maxBytes": a.Artifacts.MaxUploadBytes(r.Context())})
+	httpx.JSON(w, http.StatusOK, map[string]any{"missing": missing, "uploadUrl": "/api/v1/blobs/{hash}", "maxBytes": a.Artifacts.MaxUploadBytes(r.Context())})
 }
 
 func (a *API) uploadBlob(w http.ResponseWriter, r *http.Request) {

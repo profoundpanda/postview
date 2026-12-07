@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -25,6 +26,8 @@ import (
 	"github.com/profoundpanda/postview/internal/content"
 	"github.com/profoundpanda/postview/internal/datahttp"
 	"github.com/profoundpanda/postview/internal/diskguard"
+	"github.com/profoundpanda/postview/internal/domain"
+	"github.com/profoundpanda/postview/internal/httpx"
 	"github.com/profoundpanda/postview/internal/lock"
 	"github.com/profoundpanda/postview/internal/mcpserver"
 	"github.com/profoundpanda/postview/internal/oauth"
@@ -198,7 +201,14 @@ func (a *App) init(ctx context.Context) error {
 	if a.cfg.DevLogin {
 		mux.HandleFunc("GET /auth/dev/login", devlogin.LoginForm(a.cfg.URL("/auth/dev/callback")))
 	}
-	mux.Handle("/", server.SPA(web.Dist()))
+	dashboard, err := a.dashboard()
+	if err != nil {
+		return err
+	}
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		httpx.Error(w, r, domain.NewError(domain.ErrNotFound, "no such API route: "+r.Method+" "+r.URL.Path))
+	})
+	mux.Handle("/", server.SPA(dashboard))
 
 	a.handler = server.New(a.cfg, mux, contentServer, a.ready)
 	a.jobs = append(a.jobs,
@@ -325,4 +335,16 @@ func (a *App) Close() error {
 		errs = append(errs, a.lock.Release())
 	}
 	return errors.Join(errs...)
+}
+
+// dashboard is the built-in dashboard, or the build in POSTVIEW_DASHBOARD_DIR.
+func (a *App) dashboard() (fs.FS, error) {
+	if a.cfg.DashboardDir == "" {
+		return web.Dist(), nil
+	}
+	dir := os.DirFS(a.cfg.DashboardDir)
+	if _, err := fs.Stat(dir, "index.html"); err != nil {
+		return nil, fmt.Errorf("POSTVIEW_DASHBOARD_DIR %q must contain index.html: %w", a.cfg.DashboardDir, err)
+	}
+	return dir, nil
 }
