@@ -106,6 +106,7 @@ Expect a few seconds of downtime. Migrations run automatically on start.
 4. Optionally enter the email domains whose members may sign in without an invite, for example `example.com`. If `POSTVIEW_ALLOWED_DOMAINS` is set, the wizard shows it instead, and only those addresses can sign in.
 5. Sign in with Google. The first account to sign in through the wizard becomes the admin.
 6. Share `https://postview.example.com/connect` with your team. It explains how to add Postview to Claude, ChatGPT, Codex and other assistants.
+7. Check the default access in Admin → Settings. New installs start at **private**, and anything an assistant publishes without choosing an access level is private whatever this setting says. Instances that saved their settings before this change keep the level they saved; instances that never saved them now default to private.
 
 ## 5. Platform notes
 

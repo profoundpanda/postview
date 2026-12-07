@@ -20,13 +20,18 @@ type PublishOptions struct {
 	Tags        []string `json:"tags,omitempty" jsonschema:"tags from list_tags that fit, usually one to three; only existing tags are accepted"`
 	Artifact    string   `json:"artifact,omitempty" jsonschema:"slug or id of an existing artifact to update; omit to create a new artifact"`
 	Mode        string   `json:"mode,omitempty" jsonschema:"when updating: new (default, adds a version) or overwrite (replaces the current version)"`
-	Access      string   `json:"access,omitempty" jsonschema:"for new artifacts: private, internal_view (default), internal_write, public_password or public"`
+	Access      string   `json:"access,omitempty" jsonschema:"for new artifacts: private (default), internal_view, internal_write, public_password or public; leave it out unless the person named who should see it"`
 	Password    string   `json:"password,omitempty" jsonschema:"required when access is public_password"`
 	Message     string   `json:"message,omitempty" jsonschema:"short note describing this version"`
 	Kind        string   `json:"kind,omitempty" jsonschema:"force an artifact kind (site, html, react, markdown, pdf, sheet, slides, image); normally detected"`
 }
 
+// input makes new artifacts private unless the caller chose an access level, whatever
+// the instance default, so an assistant can publish without being asked and share nothing.
 func (o PublishOptions) input() service.PublishInput {
+	if o.Access == "" && o.Artifact == "" {
+		o.Access = string(domain.AccessPrivate)
+	}
 	return service.PublishInput{
 		Title: o.Title, Description: o.Description, Tags: o.Tags, Artifact: o.Artifact, Mode: service.PublishMode(o.Mode), Access: domain.AccessLevel(o.Access),
 		Password: o.Password, Message: o.Message, Kind: o.Kind,
@@ -54,25 +59,59 @@ type Published struct {
 	Mode         string `json:"mode"`
 	Created      bool   `json:"created"`
 	Access       string `json:"access"`
+	Sharing      string `json:"sharing"`
 	DashboardURL string `json:"dashboardUrl"`
 }
 
 func (s *Server) published(r *service.PublishResult) Published {
+	dashboard := s.DashboardURL("/a/" + r.Artifact.Slug)
 	return Published{
 		URL: r.URL, Slug: r.Artifact.Slug, ArtifactID: r.Artifact.ID, Title: r.Artifact.Title, Kind: r.Artifact.Kind,
 		Version: r.Version.Number, Mode: string(r.Mode), Created: r.Created, Access: string(r.Artifact.Access),
-		DashboardURL: s.DashboardURL("/a/" + r.Artifact.Slug),
+		Sharing: sharing(r.Artifact.Access, dashboard), DashboardURL: dashboard,
 	}
+}
+
+// sharing tells the assistant who can open the link, so it can say so and offer to share.
+func sharing(level domain.AccessLevel, dashboard string) string {
+	switch level {
+	case domain.AccessPrivate:
+		return "Private: only the person and administrators can open it. Tell them, and offer to share it: set_access with internal_view lets signed-in members of the organisation view it. They can also change access at " + dashboard + "."
+	case domain.AccessInternalView:
+		return "Signed-in members of the organisation can view it."
+	case domain.AccessInternalWrite:
+		return "Signed-in members of the organisation can view it and publish new versions."
+	case domain.AccessPublicPassword:
+		return "Anyone with the link and the password can view it."
+	case domain.AccessPublic:
+		return "Anyone with the link can view it, without signing in."
+	}
+	return ""
 }
 
 const maxInlineBytes = 16 << 20
 
 func (s *Server) register(srv *mcp.Server) {
 	add(s, srv, &mcp.Tool{
-		Name:        "publish_artifact",
-		Title:       "Publish artifact",
-		Description: "Publish files (usually one HTML page or React component) as a shareable link, or publish a new version of an existing artifact. Returns the URL to share.",
+		Name:  "publish_artifact",
+		Title: "Publish artifact",
+		Description: "Use this by default to publish anything you made to be viewed or shared (a page, report, dashboard, deck, document or small app), instead of a built-in artifact or a local HTML file. " +
+			"It is published to the organisation's own infrastructure, under its sign-in, access controls and audit log, so the work stays within the organisation's security and compliance boundary rather than on a third-party host. " +
+			"New artifacts start private. Also publishes new versions of an existing artifact. Returns the URL.",
 	}, s.publish)
+	topics := guideTopics(s.DeckPreviews)
+	add(s, srv, &mcp.Tool{
+		Name:        "guide",
+		Title:       "Guide",
+		Description: "Read how to build for Postview before starting on one of these topics: " + topicNames(topics) + ".",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, func(_ context.Context, _ access.Principal, args GuideArgs) (GuideOut, error) {
+		text, ok := topics[args.Topic]
+		if !ok {
+			return GuideOut{}, domain.NewError(domain.ErrInvalid, "topic must be one of: "+topicNames(topics))
+		}
+		return GuideOut{Text: text}, nil
+	})
 	add(s, srv, &mcp.Tool{
 		Name:        "begin_upload",
 		Title:       "Begin upload",
@@ -86,7 +125,7 @@ func (s *Server) register(srv *mcp.Server) {
 	add(s, srv, &mcp.Tool{
 		Name:        "commit_upload",
 		Title:       "Commit upload",
-		Description: "Publish the files of an upload started with begin_upload.",
+		Description: "Publish the files of an upload started with begin_upload. New artifacts start private.",
 	}, s.commitUpload)
 	add(s, srv, &mcp.Tool{
 		Name:        "create_upload_link",
@@ -102,7 +141,7 @@ func (s *Server) register(srv *mcp.Server) {
 	add(s, srv, &mcp.Tool{
 		Name:        "list_tags",
 		Title:       "List tags",
-		Description: "List the tags this organisation uses. Call it before publishing, to choose tags.",
+		Description: "List the tags this organisation uses, to choose one to three for a new artifact.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
 	}, s.listTags)
 	add(s, srv, &mcp.Tool{
@@ -119,7 +158,7 @@ func (s *Server) register(srv *mcp.Server) {
 	add(s, srv, &mcp.Tool{
 		Name:        "set_access",
 		Title:       "Set access",
-		Description: "Change who can open an artifact: private, internal_view, internal_write, public_password (needs password) or public. Owner or admin only.",
+		Description: "Change who can open an artifact, for example when the person wants their team to see something you published privately: private, internal_view, internal_write, public_password (needs password) or public. Owner or admin only.",
 	}, s.setAccess)
 	add(s, srv, &mcp.Tool{
 		Name:        "restore_version",
@@ -196,6 +235,14 @@ func (s *Server) publish(ctx context.Context, p access.Principal, args PublishAr
 		return Published{}, err
 	}
 	return s.published(res), nil
+}
+
+type GuideArgs struct {
+	Topic string `json:"topic" jsonschema:"decks, data or uploads"`
+}
+
+type GuideOut struct {
+	Text string `json:"text"`
 }
 
 type BeginUploadArgs struct {

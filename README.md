@@ -31,7 +31,7 @@ Postview fills that gap, on your own infrastructure:
 ```
 
 1. **Connect once.** An admin shares `https://artifacts.your-company.com/connect`. Each person pastes the MCP URL into their assistant's connector settings and signs in with Google.
-2. **Publish.** Ask your assistant to publish an artifact. It picks the type, uploads it, sets the access level and hands you the link.
+2. **Publish.** Once connected, your assistant publishes what it makes to Postview by default (pages, reports, dashboards, decks, apps) instead of a third-party host. New artifacts are private until you share them. It picks the type, uploads it and hands you the link.
 3. **Iterate.** "Make the chart a bar chart" either overwrites the current version or publishes a new one. Earlier versions stay available, an overwrite can be undone, and the app's data is kept either way.
 
 People can also drag and drop files in the dashboard, and developers can use the CLI:
@@ -80,10 +80,10 @@ Each artifact's data lives in its own SQLite file, as an append-only change log 
 
 | Level | Anyone with the link | Signed-in members | Owner and admins |
 |---|---|---|---|
-| `private` | – | – | manage |
+| `private` (default) | – | – | manage |
 | `public` | view | view | manage |
 | `public_password` | view after password | view | manage |
-| `internal_view` (default) | – | view | manage |
+| `internal_view` | – | view | manage |
 | `internal_write` | – | view and publish | manage |
 
 ## Self-hosting

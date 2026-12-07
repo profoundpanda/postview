@@ -144,7 +144,7 @@ func publishCmd() *cobra.Command {
 	f.BoolVar(&overwrite, "overwrite", false, "replace the current version instead of adding a new one")
 	f.StringVar(&opts.Title, "title", "", "title for a new artifact")
 	f.StringVar(&opts.Slug, "slug", "", "link name for a new artifact")
-	f.StringVar(&opts.Access, "access", "", "private, internal_view (default), internal_write, public_password or public")
+	f.StringVar(&opts.Access, "access", "", "private, internal_view, internal_write, public_password or public (default: the instance's default access)")
 	f.StringVar(&opts.Password, "password", "", "password for public_password access")
 	f.StringVar(&opts.Message, "message", "", "note describing this version")
 	f.StringVar(&opts.Kind, "kind", "", "force the artifact kind")
