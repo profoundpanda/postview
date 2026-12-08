@@ -31,6 +31,12 @@ func TestInjectHead(t *testing.T) {
 	if out := string(injectHead([]byte(`<p>bare</p>`), 0)); !strings.HasPrefix(out, `<script src="/_pv/sdk.js">`) {
 		t.Fatalf("got %s", out)
 	}
+	for _, page := range []string{"<!DOCTYPE html>\n<body>x</body>", "<!-- made by hand -->\n<!doctype html><p>x</p>"} {
+		out := string(injectHead([]byte(page), 0))
+		if i, j := strings.Index(strings.ToLower(out), "<!doctype"), strings.Index(out, "/_pv/sdk.js"); i < 0 || j < i {
+			t.Errorf("the SDK must come after the doctype, or the page renders in quirks mode: %q", out)
+		}
+	}
 }
 
 func TestSafePath(t *testing.T) {

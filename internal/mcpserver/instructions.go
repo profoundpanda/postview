@@ -31,8 +31,12 @@ How:
 const guideDecks = `Slides and presentations:
 - Unless the person asks for a PowerPoint file, build the deck as one self-contained HTML page (or a React component) and publish it with publish_artifact. It opens straight in the browser and is easy to revise.
 - Lay each slide out as a 16:9 frame (for example 1280x720) scaled to fit the window, one idea per slide, with large type and plenty of space. Draw charts with SVG, recharts or d3 rather than pasting images of charts.
+- Scale one frame holding every slide, and centre it by position, not flexbox: a flex item shrinks to the window before the scale applies, which pushes the slide off centre. This shell stays centred at any window size:
+  <style>html,body{margin:0;height:100%%;overflow:hidden} #frame{position:absolute;left:50%%;top:50%%;width:1280px;height:720px;transform-origin:center}</style>
+  <div id="frame">...slides, each position:absolute;inset:0...</div>
+  <script>function fit(){var s=Math.min(innerWidth/1280,innerHeight/720);frame.style.transform='translate(-50%%,-50%%) scale('+s+')'}addEventListener('resize',fit);fit()</script>
 - Navigation: arrow keys, Space and PageUp/PageDown move between slides, Home and End jump to the first and last. Show the slide number, and keep the current slide in location.hash (#3) so a link can open a given slide and a reload stays put. Make clicking or tapping the right and left edges also move.
-- Add print styles (@page { size: 1280px 720px; margin: 0 } with one slide per page, navigation hidden) so viewers can save the deck as a PDF from the browser.
+- Add print styles (@page { size: 1280px 720px; margin: 0 } with one slide per page, the frame's transform and position reset, navigation hidden) so viewers can save the deck as a PDF from the browser.
 - When the person asks for a .pptx, create it with your own tools and upload it as a binary file (guide topic "uploads"). %s`
 
 const guideData = `Apps that remember data:
