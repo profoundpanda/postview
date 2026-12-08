@@ -13,7 +13,7 @@ POSTVIEW_DASHBOARD_DIR=/srv/my-dashboard postview serve
 - The folder must contain `index.html`. Postview refuses to start without it.
 - Files are served by path: `/app.js` is `<dir>/app.js`. Files under `assets/` get a one-year immutable cache header, so put fingerprinted builds there.
 - **Any other path gets `index.html`.** Your dashboard reads `location.pathname` and routes in the browser, like any single-page app.
-- These paths belong to the server, so don't use them for pages: `/api/`, `/auth/`, `/oauth/authorize`, `/oauth/register`, `/oauth/token`, `/.well-known/`, `/mcp`, `/skill/`, `/healthz`, `/readyz`. `/api` and any unknown path under `/api/` get a JSON 404, never `index.html`.
+- These paths belong to the server, so don't use them for pages: `/api/`, `/auth/`, `/oauth/authorize`, `/oauth/register`, `/oauth/token`, `/.well-known/`, `/mcp`, `/skill/`, `/plugin/`, `/healthz`, `/readyz`. `/api` and any unknown path under `/api/` get a JSON 404, never `index.html`.
 - In Docker, mount the folder and set the variable:
   ```yaml
   volumes:

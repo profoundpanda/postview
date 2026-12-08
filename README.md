@@ -30,7 +30,7 @@ Postview fills that gap, on your own infrastructure:
                                        • who changed what, and when
 ```
 
-1. **Connect once.** An admin shares `https://artifacts.your-company.com/connect`. Each person pastes the MCP URL into their assistant's connector settings and signs in with Google.
+1. **Connect once.** On Claude Team or Enterprise, an owner uploads the plugin from the `/connect` page in Claude's organisation settings: it bundles the connector and the skill, so everyone gets both and only has to sign in with Google. Otherwise, an admin shares `https://artifacts.your-company.com/connect` and each person adds the plugin, or pastes the MCP URL into their assistant's connector settings.
 2. **Publish.** Once connected, your assistant publishes what it makes to Postview by default (pages, reports, dashboards, decks, apps) instead of a third-party host. New artifacts are private until you share them. It picks the type, uploads it and hands you the link.
 3. **Iterate.** "Make the chart a bar chart" either overwrites the current version or publishes a new one. Earlier versions stay available, an overwrite can be undone, and the app's data is kept either way.
 
@@ -85,6 +85,8 @@ Each artifact's data lives in its own SQLite file, as an append-only change log 
 | `public_password` | view after password | view | manage |
 | `internal_view` | – | view | manage |
 | `internal_write` | – | view and publish | manage |
+
+Admins can also put members into groups, and an artifact's owner can share it with particular groups or people, to view or to publish too. Sharing adds to the level: a `private` artifact shared with a group opens for that group and nobody else.
 
 ## Self-hosting
 

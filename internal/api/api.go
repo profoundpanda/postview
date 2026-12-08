@@ -29,6 +29,7 @@ type Deps struct {
 	Setup     *service.Setup
 	Artifacts *service.Artifacts
 	Tags      *service.Tags
+	Groups    *service.Groups
 	Keys      *service.Keys
 	CLILogins *service.CLILogins
 	Uploads   *service.Uploads
@@ -59,6 +60,7 @@ func (a *API) allRoutes() []route {
 	routes = append(routes, a.dataRoutes()...)
 	routes = append(routes, a.adminRoutes()...)
 	routes = append(routes, a.tagRoutes()...)
+	routes = append(routes, a.groupRoutes()...)
 	return append(routes, a.agentRoutes()...)
 }
 

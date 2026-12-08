@@ -12,7 +12,14 @@ export function PeopleTab() {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<Role>('member')
 
-  const load = useCallback(() => api.get<{ users: User[]; invites: Invite[] }>('/api/v1/people').then(setPeople).catch(setError), [])
+  const load = useCallback(
+    () =>
+      api
+        .get<{ users: User[]; invites: Invite[] | null }>('/api/v1/people')
+        .then((p) => setPeople({ users: p.users ?? [], invites: p.invites ?? [] }))
+        .catch(setError),
+    [],
+  )
   useEffect(() => {
     load()
   }, [load])

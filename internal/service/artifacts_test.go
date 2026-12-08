@@ -23,6 +23,7 @@ import (
 
 type fixture struct {
 	svc           *Artifacts
+	st            *sqlite.Store
 	owner, member access.Principal
 	ctx           context.Context
 }
@@ -49,7 +50,7 @@ func newFixture(t *testing.T) *fixture {
 		ContentURL: func(slug string) string { return "https://" + slug + ".content.test" },
 		Sealer:     auth.NewSealer([]byte("test secret")),
 	})
-	return &fixture{svc: svc, owner: access.For(owner), member: access.For(member), ctx: ctx}
+	return &fixture{svc: svc, st: st, owner: access.For(owner), member: access.For(member), ctx: ctx}
 }
 
 func (f *fixture) upload(t *testing.T, path, body string) artifact.File {

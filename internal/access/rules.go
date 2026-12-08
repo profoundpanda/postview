@@ -46,3 +46,18 @@ var LevelRule = RuleFunc(func(p Principal, action Action, a *domain.Artifact) De
 	}
 	return Abstain
 })
+
+// GrantRule lets the people and groups an artifact is shared with view it, or
+// also write to it with a write grant. Managing stays with owners and admins.
+var GrantRule = RuleFunc(func(p Principal, action Action, a *domain.Artifact) Decision {
+	if p.User == nil || action == Manage {
+		return Abstain
+	}
+	for _, g := range a.Grants {
+		holds := (g.Type == domain.SubjectUser && g.ID == p.User.ID) || (g.Type == domain.SubjectGroup && p.User.InGroup(g.ID))
+		if holds && (action == View || g.Role == domain.GrantWrite) {
+			return Allow
+		}
+	}
+	return Abstain
+})

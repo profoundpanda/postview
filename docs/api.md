@@ -86,11 +86,13 @@ Users are `member` or `admin`. Admins may do anything, including on other people
 
 | Permission | Who has it |
 |---|---|
-| view | admins, the owner; signed-in members when access is `public`, `public_password`, `internal_view` or `internal_write` |
-| write (publish new versions, restore) | admins, the owner; signed-in members when access is `internal_write` |
-| manage (settings, trash, app data) | admins, the owner |
+| view | admins, the owner; signed-in members when access is `public`, `public_password`, `internal_view` or `internal_write`; people and group members the artifact is shared with |
+| write (publish new versions, restore) | admins, the owner; signed-in members when access is `internal_write`; people and group members it is shared with as `write` |
+| manage (settings, sharing, trash, app data) | admins, the owner |
 
-Archived (trashed) artifacts allow only manage. Access levels are `private`, `public`, `public_password`,
+Sharing adds to the access level and never narrows it: a `private` artifact shared with a group is open to that
+group's members and nobody else, while sharing an `internal_view` artifact as `write` lets those people publish to
+it. Disabled users get nothing from a share. Archived (trashed) artifacts allow only manage. Access levels are `private`, `public`, `public_password`,
 `internal_view`, `internal_write`.
 
 Permission failures are `403 forbidden`, usually with a specific message. An artifact you can't see at all is
@@ -230,10 +232,15 @@ Artifact object (`ArtifactView`), returned by most routes in this section:
   "url": "https://q3-report.pv.acme.com/",
   "owner": { "id": "…", "name": "Ada", "email": "ada@acme.com", "avatarUrl": "…" },
   "permissions": { "canWrite": true, "canManage": true },
-  "hasPassword": false
+  "hasPassword": false,
+  "sharedWith": [
+    { "type": "group", "id": "…", "name": "Finance", "role": "view" },
+    { "type": "user", "id": "…", "name": "Bob", "email": "bob@acme.com", "role": "write" }
+  ]
 }
 ```
 
+`sharedWith` is present only for callers who can manage the artifact and only when it is shared.
 `deletedAt` is present only on archived artifacts. `owner` is omitted if the owner can't be loaded. `permissions`
 are the caller's. `kind` is one of `site`, `html`, `react`, `markdown`, `pdf`, `sheet`, `slides`, `image`.
 
@@ -362,6 +369,19 @@ Response: the updated `ArtifactView`. If `slug` changed, move the page to the ne
 
 Errors: `400` invalid value; `403` not owner or admin, or `only administrators can transfer ownership`; `404`
 unknown artifact or `ownerId`; `409` slug taken.
+
+### `PUT /api/v1/artifacts/{ref}/grants`
+
+Replaces who the artifact is shared with. Owner or admin. Body limit 64 KB.
+
+Body: `{"grants": [{"type": "group", "id": "<group id>", "role": "view"}, {"type": "user", "id": "<user id>", "role": "write"}]}`.
+`type` is `user` or `group`; `role` is `view` or `write`. Send `[]` to stop sharing. A repeated subject keeps
+its last role, and a grant to the owner is dropped. At most 200 grants.
+
+Response: the updated `ArtifactView`, with `sharedWith`.
+
+Errors: `400` unknown type, role, user or group; `403` can view but not manage; `404` unknown artifact or not
+visible.
 
 ### `DELETE /api/v1/artifacts/{ref}`
 
@@ -509,6 +529,54 @@ Response: `{"ok": true}`.
 
 Errors: `403`; `404`.
 
+## Groups
+
+Admins group members so artifacts can be shared with a few people at once (see
+[`grants`](#put-apiv1artifactsrefgrants)). Group object:
+`{"id": "…", "name": "Finance", "description": "", "memberIds": ["<user id>", …], "createdAt": "…"}`.
+
+### `GET /api/v1/groups`
+
+All groups, by name, with their members. Signed-in user, so anyone sharing an artifact can pick a group.
+Response: `{"groups": [Group, …]}`.
+
+### `POST /api/v1/admin/groups`
+
+Creates an empty group. Admins only. Body limit 4 KB.
+
+Body: `{"name": "Finance", "description": "Month-end reporting"}`. Names are up to 60 characters and unique,
+ignoring case; descriptions up to 300.
+
+Response: the new group.
+
+Errors: `400` blank or long name or description; `403`; `409` `there is already a group called "Finance"`.
+
+### `PATCH /api/v1/admin/groups/{id}`
+
+Renames a group or changes its description. Admins only. Body limit 4 KB. Body as for creating; send both fields.
+
+Response: the updated group.
+
+Errors: as for creating, plus `404` unknown group.
+
+### `DELETE /api/v1/admin/groups/{id}`
+
+Deletes a group and every share with it. Admins only.
+
+Response: `{"ok": true}`.
+
+Errors: `403`; `404`.
+
+### `PUT /api/v1/admin/groups/{id}/members`
+
+Replaces a group's members. Admins only. Body limit 64 KB.
+
+Body: `{"memberIds": ["<user id>", …]}`.
+
+Response: the updated group.
+
+Errors: `400` unknown user; `403`; `404` unknown group.
+
 ## People and invites
 
 ### `GET /api/v1/people`
@@ -524,8 +592,8 @@ Response:
 }
 ```
 
-`users` includes disabled users (with `disabledAt`). `invites` is `[]` for members; for admins it is newest first,
-and may be `null` when there are none.
+`users` includes disabled users (with `disabledAt`). `invites` is `[]` for members and when there are none; for
+admins it is newest first.
 
 ### `POST /api/v1/invites`
 
@@ -612,6 +680,10 @@ Response:
   "mcpUrl": "https://postview.acme.com/mcp",
   "baseUrl": "https://postview.acme.com",
   "skillUrl": "https://postview.acme.com/skill/SKILL.md",
+  "skillZipUrl": "https://postview.acme.com/skill/skill.zip",
+  "skillName": "postview",
+  "pluginUrl": "https://postview.acme.com/plugin/plugin.zip",
+  "marketplaceUrl": "https://postview.acme.com/plugin/marketplace.json",
   "lastSeen": { "at": "…", "tool": "publish" }
 }
 ```
@@ -946,7 +1018,12 @@ These are not part of the dashboard API, but share the app origin:
   OAuth shape `{"error": "…", "error_description": "…"}`.
 - `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource[/…]` — OAuth discovery
   metadata. The OAuth and discovery endpoints send `Access-Control-Allow-Origin: *`.
-- `/skill/SKILL.md` — the assistant skill file, as a Markdown download.
+- `/skill/SKILL.md` — the assistant skill file, as a Markdown download. `/skill/skill.zip` is the same skill
+  in a `<skillName>/SKILL.md` folder, the layout Claude's skill upload expects.
+- `/plugin/plugin.zip` — a Claude plugin bundling the skill and this server's MCP connector, for upload in
+  Claude's organisation or personal plugin settings. `/plugin/marketplace.json` is a Claude Code marketplace
+  listing it (`claude plugin marketplace add <url>`). The plugin's version is the server release plus a hash of
+  its contents, so it changes when the skill, name or URL does. No sign-in needed for any of these.
 - `/healthz` — `{"status": "ok", "version": "…"}`. Answers on any host.
 - `/readyz` — `{"status": "ready"}`, or `503 {"status": "unavailable", "error": "…"}`. Answers on any host.
 - `/_pv/*` on each artifact origin (`<slug>.<content domain>`) — the SDK, viewers, password unlock, the handoff

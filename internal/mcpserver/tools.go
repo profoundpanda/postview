@@ -76,7 +76,7 @@ func (s *Server) published(r *service.PublishResult) Published {
 func sharing(level domain.AccessLevel, dashboard string) string {
 	switch level {
 	case domain.AccessPrivate:
-		return "Private: only the person and administrators can open it. Tell them, and offer to share it: set_access with internal_view lets signed-in members of the organisation view it. They can also change access at " + dashboard + "."
+		return "Private: only the person and administrators can open it. Tell them, and offer to share it: share_artifact with particular people or groups, or set_access with internal_view for every signed-in member of the organisation. They can also change access at " + dashboard + "."
 	case domain.AccessInternalView:
 		return "Signed-in members of the organisation can view it."
 	case domain.AccessInternalWrite:
@@ -163,6 +163,17 @@ func (s *Server) register(srv *mcp.Server) {
 		Title:       "Set access",
 		Description: "Change who can open an artifact, for example when the person wants their team to see something you published privately: private, internal_view, internal_write, public_password (needs password) or public. Owner or admin only.",
 	}, s.setAccess)
+	add(s, srv, &mcp.Tool{
+		Name:        "list_groups",
+		Title:       "List groups",
+		Description: "List the groups of people an administrator has set up, to share an artifact with a few people at once.",
+		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true},
+	}, s.listGroups)
+	add(s, srv, &mcp.Tool{
+		Name:        "share_artifact",
+		Title:       "Share artifact",
+		Description: "Share an artifact with particular people (by email) or groups (by name, from list_groups), on top of its access level: view, or write to also publish new versions; none stops sharing with them. A private artifact shared this way opens only for them. Owner or admin only.",
+	}, s.shareArtifact)
 	add(s, srv, &mcp.Tool{
 		Name:        "restore_version",
 		Title:       "Restore version",
@@ -331,6 +342,7 @@ type ArtifactSummary struct {
 	Owner       string    `json:"owner,omitempty"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 	CanWrite    bool      `json:"canWrite"`
+	SharedWith  []string  `json:"sharedWith,omitempty"`
 }
 
 type ListOut struct {
@@ -341,6 +353,13 @@ func summarize(a *service.ArtifactView) ArtifactSummary {
 	s := ArtifactSummary{Title: a.Title, Description: a.Description, Tags: a.Tags, Slug: a.Slug, URL: a.URL, Kind: a.Kind, Access: string(a.Access), Version: a.CurrentVersion, UpdatedAt: a.UpdatedAt, CanWrite: a.Permissions.CanWrite}
 	if a.Owner != nil {
 		s.Owner = a.Owner.Email
+	}
+	for _, sh := range a.SharedWith {
+		who := "group " + sh.Name
+		if sh.Type == domain.SubjectUser {
+			who = sh.Email
+		}
+		s.SharedWith = append(s.SharedWith, who+" ("+string(sh.Role)+")")
 	}
 	return s
 }
@@ -445,6 +464,55 @@ func (s *Server) setAccess(ctx context.Context, p access.Principal, args SetAcce
 		patch.Password = &args.Password
 	}
 	a, err := s.Artifacts.Update(ctx, p, args.Artifact, patch)
+	if err != nil {
+		return ArtifactSummary{}, err
+	}
+	return summarize(a), nil
+}
+
+type GroupSummary struct {
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	Members     int    `json:"members"`
+}
+
+type ListGroupsOut struct {
+	Groups []GroupSummary `json:"groups"`
+	Note   string         `json:"note,omitempty"`
+}
+
+func (s *Server) listGroups(ctx context.Context, p access.Principal, _ struct{}) (ListGroupsOut, error) {
+	groups, err := s.Groups.List(ctx, p.User)
+	if err != nil {
+		return ListGroupsOut{}, err
+	}
+	out := ListGroupsOut{Groups: []GroupSummary{}}
+	for _, g := range groups {
+		out.Groups = append(out.Groups, GroupSummary{Name: g.Name, Description: g.Description, Members: len(g.MemberIDs)})
+	}
+	if len(out.Groups) == 0 {
+		out.Note = "No groups are set up yet. Share with people by email, or ask an administrator to create groups in the dashboard."
+	}
+	return out, nil
+}
+
+type ShareChange struct {
+	Email string `json:"email,omitempty" jsonschema:"a person's email; they must have signed in once"`
+	Group string `json:"group,omitempty" jsonschema:"a group name from list_groups"`
+	Role  string `json:"role" jsonschema:"view, write or none"`
+}
+
+type ShareArgs struct {
+	Artifact string        `json:"artifact" jsonschema:"slug or id"`
+	Changes  []ShareChange `json:"changes" jsonschema:"who to share with or stop sharing with; everyone else stays as they are"`
+}
+
+func (s *Server) shareArtifact(ctx context.Context, p access.Principal, args ShareArgs) (ArtifactSummary, error) {
+	changes := make([]service.ShareChange, 0, len(args.Changes))
+	for _, c := range args.Changes {
+		changes = append(changes, service.ShareChange{Email: c.Email, Group: c.Group, Role: c.Role})
+	}
+	a, err := s.Artifacts.Share(ctx, p, args.Artifact, changes)
 	if err != nil {
 		return ArtifactSummary{}, err
 	}

@@ -41,19 +41,24 @@ export function LinkButton({
   )
 }
 
-const field =
-  'w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm placeholder:text-zinc-400 focus:border-accent focus:outline-none dark:border-zinc-700 dark:bg-zinc-900'
+const fieldBase =
+  'rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm placeholder:text-zinc-400 focus:border-accent focus:outline-none dark:border-zinc-700 dark:bg-zinc-900'
+
+// field is full width unless the caller sets a width, since Tailwind would otherwise let w-full win.
+function field(className = '') {
+  return `${fieldBase} ${/(^|\s)w-/.test(className) ? '' : 'w-full'} ${className}`
+}
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`${field} ${props.className ?? ''}`} />
+  return <input {...props} className={field(props.className)} />
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...props} className={`${field} ${props.className ?? ''}`} />
+  return <textarea {...props} className={field(props.className)} />
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={`${field} ${props.className ?? ''}`} />
+  return <select {...props} className={field(props.className)} />
 }
 
 export function Field({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
