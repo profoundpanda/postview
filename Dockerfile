@@ -1,26 +1,28 @@
-FROM node:22-alpine AS web
+# The build stages run on the build machine and cross-compile, so a multi-platform build
+# emulates only the final stage.
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
 RUN npm run build
 
-FROM node:22-alpine AS jsruntime
+FROM --platform=$BUILDPLATFORM node:22-alpine AS jsruntime
 WORKDIR /src/jsruntime
 COPY jsruntime/package.json jsruntime/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY jsruntime/ ./
 RUN npm run build
 
-FROM golang:1.26-alpine AS build
-ARG VERSION=dev
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+ARG VERSION=dev TARGETOS TARGETARCH
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
 COPY --from=jsruntime /src/jsruntime/dist ./jsruntime/dist
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/profoundpanda/postview/internal/version.Version=${VERSION}" -o /out/postview ./cmd/postview
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X github.com/profoundpanda/postview/internal/version.Version=${VERSION}" -o /out/postview ./cmd/postview
 
 FROM alpine:3.22
 # Build with --build-arg WITH_OFFICE=true to preview .pptx decks in the browser
