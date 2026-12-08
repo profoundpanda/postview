@@ -81,3 +81,17 @@ func TestLastAdminProtected(t *testing.T) {
 		t.Fatal("demoting the last admin must fail")
 	}
 }
+
+func TestAdminsGetAnEmptyInviteList(t *testing.T) {
+	ctx := context.Background()
+	acc, _ := newAccounts(t)
+	token, _ := acc.IssueSetupToken(ctx)
+	admin, _ := acc.SignIn(ctx, ident("a@acme.com"), token)
+	people, err := acc.ListPeople(ctx, admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if people.Invites == nil {
+		t.Fatal("invites must be [] rather than null, which breaks the People tab")
+	}
+}

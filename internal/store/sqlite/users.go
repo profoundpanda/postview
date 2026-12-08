@@ -12,13 +12,19 @@ import (
 
 const userColumns = `id, email, name, avatar_url, role, created_at, disabled_at`
 
+// IDs contain no commas, so group_concat round-trips them.
+const userSelect = `select ` + userColumns + `,
+	coalesce((select group_concat(group_id, ',') from group_members m where m.user_id = users.id), '') from users`
+
 func scanUser(r scanner) (*domain.User, error) {
 	var u domain.User
 	var created string
 	var disabled sql.NullString
-	if err := r.Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.Role, &created, &disabled); err != nil {
+	var groups string
+	if err := r.Scan(&u.ID, &u.Email, &u.Name, &u.AvatarURL, &u.Role, &created, &disabled, &groups); err != nil {
 		return nil, notFound(err)
 	}
+	u.GroupIDs = splitList(groups)
 	u.CreatedAt = sqlitex.ParseTime(created)
 	u.DisabledAt = sqlitex.ParseTimePtr(disabled)
 	return &u, nil
@@ -31,15 +37,15 @@ func (s *Store) CreateUser(ctx context.Context, u *domain.User) error {
 }
 
 func (s *Store) GetUser(ctx context.Context, id string) (*domain.User, error) {
-	return scanUser(s.q.QueryRowContext(ctx, `select `+userColumns+` from users where id = ?`, id))
+	return scanUser(s.q.QueryRowContext(ctx, userSelect+` where id = ?`, id))
 }
 
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*domain.User, error) {
-	return scanUser(s.q.QueryRowContext(ctx, `select `+userColumns+` from users where email = ?`, email))
+	return scanUser(s.q.QueryRowContext(ctx, userSelect+` where email = ?`, email))
 }
 
 func (s *Store) ListUsers(ctx context.Context) ([]domain.User, error) {
-	rows, err := s.q.QueryContext(ctx, `select `+userColumns+` from users order by created_at`)
+	rows, err := s.q.QueryContext(ctx, userSelect+` order by created_at`)
 	if err != nil {
 		return nil, err
 	}

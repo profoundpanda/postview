@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"slices"
 	"time"
 )
 
@@ -22,10 +23,16 @@ type User struct {
 	Role       Role       `json:"role"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	DisabledAt *time.Time `json:"disabledAt,omitempty"`
+	// GroupIDs are the groups the user belongs to, for access checks.
+	GroupIDs []string `json:"-"`
 }
 
 func (u *User) IsAdmin() bool { return u != nil && u.Role == RoleAdmin }
 func (u *User) Active() bool  { return u != nil && u.DisabledAt == nil }
+
+func (u *User) InGroup(id string) bool {
+	return u != nil && slices.Contains(u.GroupIDs, id)
+}
 
 type Identity struct {
 	Provider string
@@ -77,6 +84,39 @@ type Artifact struct {
 	CreatedAt        time.Time  `json:"createdAt"`
 	UpdatedAt        time.Time  `json:"updatedAt"`
 	DeletedAt        *time.Time `json:"deletedAt,omitempty"`
+	// Grants share the artifact with people and groups beyond its access level.
+	Grants []Grant `json:"-"`
+}
+
+type GrantSubject string
+
+const (
+	SubjectUser  GrantSubject = "user"
+	SubjectGroup GrantSubject = "group"
+)
+
+type GrantRole string
+
+const (
+	GrantView  GrantRole = "view"
+	GrantWrite GrantRole = "write"
+)
+
+func (r GrantRole) Valid() bool { return r == GrantView || r == GrantWrite }
+
+// Grant gives one person, or every member of one group, view or write access.
+type Grant struct {
+	Type GrantSubject `json:"type"`
+	ID   string       `json:"id"`
+	Role GrantRole    `json:"role"`
+}
+
+type Group struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	MemberIDs   []string  `json:"memberIds"`
+	CreatedAt   time.Time `json:"createdAt"`
 }
 
 func (a *Artifact) HasPassword() bool { return a.PasswordHash != "" }

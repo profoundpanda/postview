@@ -88,6 +88,28 @@ export interface Artifact {
   owner?: Person
   hasPassword: boolean
   permissions: { canWrite: boolean; canManage: boolean }
+  sharedWith?: Share[]
+}
+
+export type GrantRole = 'view' | 'write'
+
+export interface Grant {
+  type: 'user' | 'group'
+  id: string
+  role: GrantRole
+}
+
+export interface Share extends Grant {
+  name: string
+  email?: string
+}
+
+export interface Group {
+  id: string
+  name: string
+  description: string
+  memberIds: string[]
+  createdAt: string
 }
 
 export interface Tag {

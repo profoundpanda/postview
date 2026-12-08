@@ -140,6 +140,7 @@ func (a *App) init(ctx context.Context) error {
 
 	keys := service.NewKeys(st, audit)
 	tags := service.NewTags(st, audit)
+	groups := service.NewGroups(st, audit)
 	bearer := auth.NewBearer(permittedUsers{st, a.settings})
 	activity := service.NewActivity()
 	if a.uploads, err = service.NewUploads(filepath.Join(a.cfg.DataDir, "tmp", "uploads"), a.artifacts, signer, a.cfg.URL); err != nil {
@@ -149,6 +150,7 @@ func (a *App) init(ctx context.Context) error {
 	mcp := mcpserver.New(mcpserver.Deps{
 		Artifacts:           a.artifacts,
 		Tags:                tags,
+		Groups:              groups,
 		Uploads:             a.uploads,
 		Bearer:              bearer,
 		Data:                a.data,
@@ -183,6 +185,7 @@ func (a *App) init(ctx context.Context) error {
 		Setup:     service.NewSetup(a.cfg, a.accounts, a.settings),
 		Artifacts: a.artifacts,
 		Tags:      tags,
+		Groups:    groups,
 		Keys:      keys,
 		CLILogins: service.NewCLILogins(keys),
 		Uploads:   a.uploads,
@@ -198,6 +201,44 @@ func (a *App) init(ctx context.Context) error {
 		w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="SKILL.md"`)
 		w.Write(skill.Render(a.cfg.Name, a.cfg.Slug()))
+	})
+	instance := skill.Instance{
+		Name: a.cfg.Name, Slug: a.cfg.Slug(), BaseURL: a.cfg.BaseURL.String(),
+		MCPURL: a.cfg.URL("/mcp"), ZipURL: a.cfg.URL("/plugin/plugin.zip"), Release: version.Version,
+	}
+	mux.HandleFunc("GET /plugin/plugin.zip", func(w http.ResponseWriter, r *http.Request) {
+		data, err := skill.Plugin(instance)
+		if err != nil {
+			httpx.Error(w, r, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+skill.Name(instance.Slug)+`.zip"`)
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(data)
+	})
+	mux.HandleFunc("GET /plugin/marketplace.json", func(w http.ResponseWriter, r *http.Request) {
+		data, err := skill.Plugin(instance)
+		if err == nil {
+			data, err = skill.Marketplace(instance, data)
+		}
+		if err != nil {
+			httpx.Error(w, r, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Write(data)
+	})
+	mux.HandleFunc("GET /skill/skill.zip", func(w http.ResponseWriter, r *http.Request) {
+		data, err := skill.Zip(a.cfg.Name, a.cfg.Slug())
+		if err != nil {
+			httpx.Error(w, r, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+skill.Name(a.cfg.Slug())+`-skill.zip"`)
+		w.Write(data)
 	})
 	if a.cfg.DevLogin {
 		mux.HandleFunc("GET /auth/dev/login", devlogin.LoginForm(a.cfg.URL("/auth/dev/callback")))

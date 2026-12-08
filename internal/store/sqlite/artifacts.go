@@ -15,21 +15,29 @@ import (
 // Tag names can't contain commas, so group_concat round-trips them.
 const artifactSelect = `select a.id, a.slug, a.title, a.description, a.kind, a.owner_id, a.access, a.password_hash, a.password_sealed,
 	coalesce(a.current_version_id, ''), coalesce(v.number, 0), a.created_at, a.updated_at, a.deleted_at,
-	coalesce((select group_concat(tag, ',') from (select tag from artifact_tags where artifact_id = a.id order by tag)), '')
+	coalesce((select group_concat(tag, ',') from (select tag from artifact_tags where artifact_id = a.id order by tag)), ''),
+	coalesce((select group_concat(subject_type || ':' || subject_id || ':' || role, ',') from artifact_grants where artifact_id = a.id), '')
 	from artifacts a left join versions v on v.id = a.current_version_id`
 
 func scanArtifact(r scanner) (*domain.Artifact, error) {
 	var a domain.Artifact
-	var created, updated, tags string
+	var created, updated, tags, grants string
 	var deleted sql.NullString
 	err := r.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Kind, &a.OwnerID, &a.Access, &a.PasswordHash, &a.PasswordSealed,
-		&a.CurrentVersionID, &a.CurrentVersion, &created, &updated, &deleted, &tags)
+		&a.CurrentVersionID, &a.CurrentVersion, &created, &updated, &deleted, &tags, &grants)
 	if err != nil {
 		return nil, notFound(err)
 	}
 	a.Tags = []string{}
 	if tags != "" {
 		a.Tags = strings.Split(tags, ",")
+	}
+	for _, g := range splitList(grants) {
+		if typ, rest, ok := strings.Cut(g, ":"); ok {
+			if id, role, ok := strings.Cut(rest, ":"); ok {
+				a.Grants = append(a.Grants, domain.Grant{Type: domain.GrantSubject(typ), ID: id, Role: domain.GrantRole(role)})
+			}
+		}
 	}
 	a.CreatedAt, a.UpdatedAt, a.DeletedAt = sqlitex.ParseTime(created), sqlitex.ParseTime(updated), sqlitex.ParseTimePtr(deleted)
 	return &a, nil

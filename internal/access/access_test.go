@@ -60,3 +60,42 @@ func TestDeletedArtifactsOnlyManageable(t *testing.T) {
 		t.Fatal("owner should be able to restore")
 	}
 }
+
+func TestGrants(t *testing.T) {
+	now := time.Now()
+	viewer := &domain.User{ID: "viewer", Role: domain.RoleMember}
+	editor := &domain.User{ID: "editor", Role: domain.RoleMember, GroupIDs: []string{"eng"}}
+	outsider := &domain.User{ID: "outsider", Role: domain.RoleMember, GroupIDs: []string{"sales"}}
+	gone := &domain.User{ID: "gone", Role: domain.RoleMember, GroupIDs: []string{"eng"}, DisabledAt: &now}
+	art := &domain.Artifact{ID: "a", OwnerID: "owner", Access: domain.AccessPrivate, Grants: []domain.Grant{
+		{Type: domain.SubjectUser, ID: "viewer", Role: domain.GrantView},
+		{Type: domain.SubjectGroup, ID: "eng", Role: domain.GrantWrite},
+	}}
+	policy := DefaultPolicy()
+	for _, c := range []struct {
+		name  string
+		p     Principal
+		flags string
+	}{
+		{"person with a view grant", For(viewer), "v"},
+		{"member of a group with a write grant", For(editor), "vw"},
+		{"member of another group", For(outsider), ""},
+		{"disabled member of the group", For(gone), ""},
+		{"anonymous", Anonymous(), ""},
+	} {
+		got := ""
+		for i, action := range []Action{View, Write, Manage} {
+			if policy.Can(c.p, action, art) {
+				got += string("vwm"[i])
+			}
+		}
+		if got != c.flags {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.flags)
+		}
+	}
+
+	art.DeletedAt = &now
+	if policy.Can(For(editor), View, art) {
+		t.Error("grants must not open archived artifacts")
+	}
+}

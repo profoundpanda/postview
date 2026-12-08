@@ -10,6 +10,7 @@ import (
 	"github.com/profoundpanda/postview/internal/domain"
 	"github.com/profoundpanda/postview/internal/httpx"
 	"github.com/profoundpanda/postview/internal/oauth"
+	"github.com/profoundpanda/postview/skill"
 )
 
 func (a *API) agentRoutes() []route {
@@ -186,7 +187,8 @@ func (a *API) publishUploadLink(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *API) connectInfo(w http.ResponseWriter, r *http.Request) {
-	info := map[string]any{"mcpUrl": a.Config.URL("/mcp"), "baseUrl": a.Config.BaseURL.String(), "skillUrl": a.Config.URL("/skill/SKILL.md")}
+	info := map[string]any{"mcpUrl": a.Config.URL("/mcp"), "baseUrl": a.Config.BaseURL.String(), "skillUrl": a.Config.URL("/skill/SKILL.md"), "skillZipUrl": a.Config.URL("/skill/skill.zip"), "skillName": skill.Name(a.Config.Slug()),
+		"pluginUrl": a.Config.URL("/plugin/plugin.zip"), "marketplaceUrl": a.Config.URL("/plugin/marketplace.json")}
 	if a.Activity != nil {
 		if seen, ok := a.Activity.LastSeen(userFrom(r).ID); ok {
 			info["lastSeen"] = seen

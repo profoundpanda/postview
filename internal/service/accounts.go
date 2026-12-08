@@ -189,8 +189,12 @@ func (s *Accounts) ListPeople(ctx context.Context, actor *domain.User) (*People,
 	}
 	out := &People{Users: users, Invites: []domain.Invite{}}
 	if actor.IsAdmin() {
-		if out.Invites, err = s.store.ListInvites(ctx); err != nil {
+		invites, err := s.store.ListInvites(ctx)
+		if err != nil {
 			return nil, err
+		}
+		if invites != nil {
+			out.Invites = invites
 		}
 	}
 	return out, nil

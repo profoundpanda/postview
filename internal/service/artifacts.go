@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -92,6 +93,17 @@ type ArtifactView struct {
 	Owner       *Person     `json:"owner,omitempty"`
 	Permissions Permissions `json:"permissions"`
 	HasPassword bool        `json:"hasPassword"`
+	// SharedWith is shown only to those who can manage the artifact.
+	SharedWith []Share `json:"sharedWith,omitempty"`
+}
+
+// Share is a grant with the name of the person or group it goes to.
+type Share struct {
+	Type  domain.GrantSubject `json:"type"`
+	ID    string              `json:"id"`
+	Name  string              `json:"name"`
+	Email string              `json:"email,omitempty"`
+	Role  domain.GrantRole    `json:"role"`
 }
 
 func (s *Artifacts) view(ctx context.Context, p access.Principal, a *domain.Artifact, owners map[string]*Person) *ArtifactView {
@@ -109,7 +121,97 @@ func (s *Artifacts) view(ctx context.Context, p access.Principal, a *domain.Arti
 			owners[a.OwnerID] = v.Owner
 		}
 	}
+	if v.Permissions.CanManage && len(a.Grants) > 0 {
+		v.SharedWith = s.shares(ctx, a.Grants)
+	}
 	return v
+}
+
+func (s *Artifacts) shares(ctx context.Context, grants []domain.Grant) []Share {
+	out := make([]Share, 0, len(grants))
+	for _, g := range grants {
+		sh := Share{Type: g.Type, ID: g.ID, Role: g.Role}
+		switch g.Type {
+		case domain.SubjectUser:
+			if u, err := s.store.GetUser(ctx, g.ID); err == nil {
+				sh.Name, sh.Email = u.Name, u.Email
+			}
+		case domain.SubjectGroup:
+			if gr, err := s.store.GetGroup(ctx, g.ID); err == nil {
+				sh.Name = gr.Name
+			}
+		}
+		out = append(out, sh)
+	}
+	return out
+}
+
+// SetGrants replaces who the artifact is shared with, on top of its access level.
+func (s *Artifacts) SetGrants(ctx context.Context, p access.Principal, ref string, grants []domain.Grant) (*ArtifactView, error) {
+	a, err := s.Find(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	if !s.policy.Can(p, access.Manage, a) {
+		return nil, notVisibleOrForbidden(s.policy, p, a)
+	}
+	if len(grants) > maxGrants {
+		return nil, domain.NewError(domain.ErrInvalid, fmt.Sprintf("an artifact can be shared with at most %d people and groups", maxGrants))
+	}
+	err = s.store.WithTx(ctx, func(tx store.Store) error {
+		cur, err := s.reloadForManage(ctx, tx, p, a.ID)
+		if err != nil {
+			return err
+		}
+		a = cur
+		clean := []domain.Grant{}
+		for _, g := range grants {
+			if !g.Role.Valid() {
+				return domain.NewError(domain.ErrInvalid, fmt.Sprintf("%q is not a role: use view or write", g.Role))
+			}
+			switch g.Type {
+			case domain.SubjectUser:
+				if _, err := tx.GetUser(ctx, g.ID); errors.Is(err, domain.ErrNotFound) {
+					return domain.NewError(domain.ErrInvalid, fmt.Sprintf("there is no person with the ID %q", g.ID))
+				} else if err != nil {
+					return err
+				}
+				if g.ID == a.OwnerID {
+					continue
+				}
+			case domain.SubjectGroup:
+				if _, err := tx.GetGroup(ctx, g.ID); errors.Is(err, domain.ErrNotFound) {
+					return domain.NewError(domain.ErrInvalid, fmt.Sprintf("there is no group with the ID %q", g.ID))
+				} else if err != nil {
+					return err
+				}
+			default:
+				return domain.NewError(domain.ErrInvalid, fmt.Sprintf("%q is not a share type: use user or group", g.Type))
+			}
+			if i := slices.IndexFunc(clean, func(c domain.Grant) bool { return c.Type == g.Type && c.ID == g.ID }); i >= 0 {
+				clean[i].Role = g.Role
+				continue
+			}
+			clean = append(clean, domain.Grant{Type: g.Type, ID: g.ID, Role: g.Role})
+		}
+		if err := tx.SetArtifactGrants(ctx, a.ID, clean); err != nil {
+			return err
+		}
+		a.Grants = clean
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	s.audit.Record(ctx, p.User, "artifact.share", "artifact", a.ID, map[string]any{"slug": a.Slug, "grants": a.Grants})
+	return s.view(ctx, p, a, nil), nil
+}
+
+func notVisibleOrForbidden(policy *access.Policy, p access.Principal, a *domain.Artifact) error {
+	if policy.Can(p, access.View, a) {
+		return domain.ErrForbidden
+	}
+	return notVisible(p)
 }
 
 func personOf(u *domain.User) *Person {

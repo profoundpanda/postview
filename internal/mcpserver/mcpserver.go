@@ -20,6 +20,7 @@ import (
 type Deps struct {
 	Artifacts           *service.Artifacts
 	Tags                *service.Tags
+	Groups              *service.Groups
 	Uploads             *service.Uploads
 	Data                DataReader
 	Bearer              *pvauth.Bearer

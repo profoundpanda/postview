@@ -175,6 +175,18 @@ type Audit interface {
 	ListAudit(ctx context.Context, f AuditFilter) ([]domain.AuditEntry, error)
 }
 
+type Groups interface {
+	// ListGroups returns every group with its member IDs, ordered by name.
+	ListGroups(ctx context.Context) ([]domain.Group, error)
+	GetGroup(ctx context.Context, id string) (*domain.Group, error)
+	CreateGroup(ctx context.Context, g *domain.Group) error
+	UpdateGroup(ctx context.Context, g *domain.Group) error
+	// DeleteGroup also removes the group's grants.
+	DeleteGroup(ctx context.Context, id string) error
+	SetGroupMembers(ctx context.Context, groupID string, userIDs []string) error
+	SetArtifactGrants(ctx context.Context, artifactID string, grants []domain.Grant) error
+}
+
 type Tags interface {
 	// ListTags counts only artifacts that aren't archived.
 	ListTags(ctx context.Context) ([]domain.Tag, error)
@@ -196,6 +208,7 @@ type Store interface {
 	APIKeys
 	OAuth
 	Audit
+	Groups
 
 	// WithTx runs fn inside a single transaction. Nested calls join the outer one.
 	WithTx(ctx context.Context, fn func(Store) error) error

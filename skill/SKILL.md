@@ -57,6 +57,8 @@ Build an HTML deck unless the person asks for a PowerPoint file. It opens straig
 
 New artifacts are `private` unless you pass `access`. Leave it out unless the person named who should see it. Use `internal_view` when their team should see it, `internal_write` when teammates should be able to publish changes, `public_password` for outside guests (ask for, or suggest, a password), and `public` only when they explicitly want it open to anyone.
 
+To share with particular people or a team rather than the whole organisation, use `share_artifact` with emails or group names (`list_groups`), as `view` or `write`. Sharing adds to the access level, so a private artifact shared with a group opens only for that group.
+
 ## Apps that remember data
 
 Every artifact has its own live data store. There's no backend to write: the SDK is injected automatically.
@@ -114,6 +116,6 @@ const me = await postview.me() // null when the visitor isn't signed in
 - Anonymous visitors to public pages can read but never write.
 - Each collection holds up to 10,000 documents, each up to 256 KB.
 - Code written for Claude's `window.storage` API works as is.
-- Only people who can open the page can use its data, so a new (private) app works for its owner alone until you share it with `set_access`.
+- Only people who can open the page can use its data, so a new (private) app works for its owner alone until you share it with `share_artifact` or `set_access`.
 
 Use `get_app_data` to look at stored data when debugging.

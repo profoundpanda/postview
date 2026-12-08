@@ -6,13 +6,14 @@ import { EditableText, TagEditor } from '../components/Editable'
 import { KindIcon, kindLabels } from '../components/KindIcon'
 import { PasswordReveal } from '../components/PasswordReveal'
 import { PublishDialog } from '../components/PublishDialog'
+import { SharedWith } from '../components/SharedWith'
 import { Avatar, Badge, Button, Card, ErrorBanner, Input, LinkButton, Select, Spinner } from '../components/ui'
 import { useSession } from '../context/session'
 import { api } from '../lib/api'
 import { accessLevels } from '../lib/access'
 import { relativeTime } from '../lib/format'
 import { useTags } from '../lib/tags'
-import type { AccessLevel, Artifact, User, Version } from '../lib/types'
+import type { AccessLevel, Artifact, Grant, User, Version } from '../lib/types'
 import { AccessIcon } from './ArtifactsPage'
 import { CopyLine } from './SetupPage'
 
@@ -70,6 +71,17 @@ export function ArtifactPage() {
       setArtifact(updated)
       setSaved(Date.now())
       if (updated.slug !== slug) navigate(`/a/${updated.slug}`, { replace: true })
+    } catch (e) {
+      setError(e)
+      throw e
+    }
+  }
+
+  async function share(grants: Grant[]) {
+    setError(null)
+    try {
+      setArtifact(await api.put<Artifact>(`/api/v1/artifacts/${a.id}/grants`, { grants }))
+      setSaved(Date.now())
     } catch (e) {
       setError(e)
       throw e
@@ -148,7 +160,7 @@ export function ArtifactPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-6">
-          {!a.deletedAt && <ShareCard artifact={a} canManage={canManage} onPatch={patch} />}
+          {!a.deletedAt && <ShareCard artifact={a} canManage={canManage} onPatch={patch} onShare={share} />}
           <Versions artifact={a} versions={versions} run={run} />
           {canManage && <DataPanel artifactId={a.id} />}
         </div>
@@ -191,7 +203,17 @@ const accessExplanations: Record<AccessLevel, string> = {
   public: 'Anyone with the link can open it, without signing in.',
 }
 
-function ShareCard({ artifact: a, canManage, onPatch }: { artifact: Artifact; canManage: boolean; onPatch: (p: Patch) => Promise<void> }) {
+function ShareCard({
+  artifact: a,
+  canManage,
+  onPatch,
+  onShare,
+}: {
+  artifact: Artifact
+  canManage: boolean
+  onPatch: (p: Patch) => Promise<void>
+  onShare: (grants: Grant[]) => Promise<void>
+}) {
   const [pending, setPending] = useState<AccessLevel | null>(null)
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -259,7 +281,9 @@ function ShareCard({ artifact: a, canManage, onPatch }: { artifact: Artifact; ca
           <span className="mt-0.5">
             <AccessIcon level={shown} size={14} />
           </span>
-          {accessExplanations[shown]}
+          {shown === 'private' && (a.sharedWith?.length ?? 0) > 0
+            ? 'Only the owner, admins and the people and groups below can open it.'
+            : accessExplanations[shown]}
         </p>
         {a.access === 'public_password' && a.hasPassword && !pending && <PasswordReveal artifactId={a.id} />}
         {canManage && shown === 'public_password' && (pending || a.hasPassword) && (
@@ -289,6 +313,11 @@ function ShareCard({ artifact: a, canManage, onPatch }: { artifact: Artifact; ca
           </form>
         )}
       </div>
+      {canManage && (
+        <div className="p-4">
+          <SharedWith shares={a.sharedWith ?? []} ownerId={a.ownerId} onSave={onShare} />
+        </div>
+      )}
     </Card>
   )
 }

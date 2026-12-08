@@ -25,7 +25,7 @@ How:
 - Markdown, PDF, images, spreadsheets, .pptx decks and static sites (several files with index.html) work too.
 - Add "description": one sentence saying what it is and who it is for. Add one to three existing tags if any fit (list_tags); never invent tags.
 - To revise, pass its slug as "artifact": mode "new" keeps the previous version, "overwrite" suits small fixes.
-- Access: private (default), internal_view (members view), internal_write (members also publish), public_password, public. Use public levels only when asked. Change it with set_access.
+- Access: private (default), internal_view (members view), internal_write (members also publish), public_password, public. Use public levels only when asked. Change it with set_access. To share with particular people or groups (list_groups) instead of everyone, use share_artifact; it adds to the access level.
 - Before building a deck or an app that stores data, or uploading binary files, call guide with topic "decks", "data" or "uploads".`
 
 const guideDecks = `Slides and presentations:

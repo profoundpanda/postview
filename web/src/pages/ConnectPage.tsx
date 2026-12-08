@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, CircleDashed, Download, KeyRound, Trash2 } from 'lucide-react'
 import { Button, Card, ErrorBanner, Input, PageHeader } from '../components/ui'
 import { CopyLine } from './SetupPage'
+import { ClaudePlugin } from '../components/ClaudePlugin'
 import { api } from '../lib/api'
 import { relativeTime } from '../lib/format'
 import { type AppName, useAppName } from '../context/session'
@@ -10,6 +11,10 @@ interface ConnectInfo {
   mcpUrl: string
   baseUrl: string
   skillUrl: string
+  skillZipUrl: string
+  skillName: string
+  pluginUrl: string
+  marketplaceUrl: string
   lastSeen?: { at: string; tool: string }
 }
 
@@ -131,14 +136,17 @@ export function ConnectPage() {
             </div>
           </Card>
 
+          <ClaudePlugin info={info} app={app} />
+
           <section>
-            <div className="mb-3 flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-800">
+            <h2 className="mb-1 text-sm font-semibold">Or add the connector by hand</h2>
+            <div className="mb-3 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0] shadow-zinc-200 [scrollbar-width:none] dark:shadow-zinc-800">
               {clients.map((c) => (
                 <button
                   type="button"
                   key={c.id}
                   onClick={() => setTab(c.id)}
-                  className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${tab === c.id ? 'border-accent' : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
+                  className={`whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${tab === c.id ? 'border-accent' : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200'}`}
                 >
                   {c.name}
                 </button>
@@ -160,15 +168,20 @@ export function ConnectPage() {
           </Card>
 
           <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
-            <div>
-              <h2 className="text-sm font-semibold">Agent skill</h2>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold">Skill on its own</h2>
               <p className="text-sm text-zinc-500">
-                Recommended for assistants that support skills. Tells them when to publish here and how to build decks and data-backed apps for {app.name}.
+                For other assistants that support skills, or a Claude organisation that only allows skills. The Claude plugin above already includes it.
               </p>
             </div>
-            <a href={info.skillUrl} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
-              <Download size={16} /> SKILL.md
-            </a>
+            <div className="flex gap-4">
+              <a href={info.skillUrl} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+                <Download size={16} /> SKILL.md
+              </a>
+              <a href={info.skillZipUrl} className="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+                <Download size={16} /> {info.skillName}-skill.zip
+              </a>
+            </div>
           </Card>
 
           <ApiKeys baseUrl={info.baseUrl} />

@@ -65,9 +65,10 @@ type Policy struct{ rules []Rule }
 func NewPolicy(rules ...Rule) *Policy { return &Policy{rules: rules} }
 
 // DefaultPolicy is the built-in model: deleted artifacts are closed, admins and
-// owners may do anything, everyone else is governed by the artifact's access level.
+// owners may do anything, the people and groups an artifact is shared with get
+// their grant, and everyone else is governed by the artifact's access level.
 func DefaultPolicy() *Policy {
-	return NewPolicy(DeletedRule, AdminRule, OwnerRule, LevelRule)
+	return NewPolicy(DeletedRule, AdminRule, OwnerRule, GrantRule, LevelRule)
 }
 
 func (p *Policy) Can(pr Principal, action Action, a *domain.Artifact) bool {
