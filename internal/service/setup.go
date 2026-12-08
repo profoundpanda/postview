@@ -43,7 +43,7 @@ type Setup struct {
 }
 
 func NewSetup(cfg *config.Config, acc *Accounts, s *settings.Service) *Setup {
-	return &Setup{cfg: cfg, accounts: acc, settings: s, client: &http.Client{Timeout: 4 * time.Second}}
+	return &Setup{cfg: cfg, accounts: acc, settings: s, client: &http.Client{}}
 }
 
 func (s *Setup) Status(ctx context.Context, token string) (*SetupStatus, error) {
@@ -114,8 +114,14 @@ func NormalizeDomains(in []string) ([]string, error) {
 
 func (s *Setup) runChecks(ctx context.Context, cfg settings.Settings) []Check {
 	checks := []Check{s.checkDataDir()}
-	checks = append(checks, s.checkURL(ctx, "base", "Dashboard address answers", s.cfg.URL("/healthz")))
-	checks = append(checks, s.checkURL(ctx, "content", "Artifact domain answers (wildcard DNS and TLS)", s.cfg.ContentOrigin(ProbeSlug)+"/healthz"))
+	checks = append(checks, s.checkURL(ctx, "base", "Dashboard address answers", s.cfg.URL("/healthz"), 4*time.Second))
+	// With on-demand TLS the first request to the probe host waits while its
+	// certificate is issued, which can take several seconds.
+	content := s.checkURL(ctx, "content", "Artifact domain answers (wildcard DNS and TLS)", s.cfg.ContentOrigin(ProbeSlug)+"/healthz", 30*time.Second)
+	if !content.OK {
+		content.Detail += " (if certificates are issued on first visit, reload in a minute)"
+	}
+	checks = append(checks, content)
 	google := Check{ID: "google", Label: "Google sign-in configured", OK: cfg.Google.Configured() || s.cfg.DevLogin, Blocker: !s.cfg.DevLogin}
 	if !google.OK {
 		google.Detail = "set POSTVIEW_GOOGLE_CLIENT_ID and POSTVIEW_GOOGLE_CLIENT_SECRET, then restart"
@@ -142,8 +148,10 @@ func (s *Setup) checkDataDir() Check {
 
 // checkURL is advisory: some networks can't reach their own public address from
 // inside, so a failure here is reported but does not block setup.
-func (s *Setup) checkURL(ctx context.Context, id, label, url string) Check {
+func (s *Setup) checkURL(ctx context.Context, id, label, url string, timeout time.Duration) Check {
 	c := Check{ID: id, Label: label, Detail: url}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	resp, err := s.client.Do(req)
 	if err != nil {

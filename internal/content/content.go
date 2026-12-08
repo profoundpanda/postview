@@ -218,16 +218,23 @@ func lastSegment(p string) string {
 	return p
 }
 
-var headTag = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
+var (
+	headTag = regexp.MustCompile(`(?i)<head(\s[^>]*)?>`)
+	doctype = regexp.MustCompile(`(?is)^\s*(<!--.*?-->\s*)*<!doctype[^>]*>`)
+)
 
 // injectHead adds the Postview SDK, and for pinned versions a <base> so relative
-// URLs resolve inside that version.
+// URLs resolve inside that version. Without a <head> it goes after any doctype:
+// anything before the doctype puts the page in quirks mode.
 func injectHead(body []byte, pinned int) []byte {
 	inject := `<script src="/_pv/sdk.js"></script>`
 	if pinned > 0 {
 		inject = `<base href="/v` + strconv.Itoa(pinned) + `/">` + inject
 	}
 	if loc := headTag.FindIndex(body); loc != nil {
+		return bytes.Join([][]byte{body[:loc[1]], []byte(inject), body[loc[1]:]}, nil)
+	}
+	if loc := doctype.FindIndex(body); loc != nil {
 		return bytes.Join([][]byte{body[:loc[1]], []byte(inject), body[loc[1]:]}, nil)
 	}
 	return append([]byte(inject), body...)
